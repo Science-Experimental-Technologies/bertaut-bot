@@ -67,7 +67,10 @@ while [ $# -gt 0 ]; do
 done
 
 cleanup() {
-  [ -n "$ASKPASS" ] && rm -f "$ASKPASS"
+  if [ -n "${ASKPASS:-}" ]; then
+    rm -f "$ASKPASS"
+  fi
+  return 0
 }
 trap cleanup EXIT
 
