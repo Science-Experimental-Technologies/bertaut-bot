@@ -1,7 +1,7 @@
 import { Client, Message } from 'discord.js';
 import { BotConfig } from '../config/BotConfig';
 import { StaffLogger } from '../services/StaffLogger';
-import { OpenAICompatibleClient, RateLimitError } from './OpenAICompatibleClient';
+import { ChatCompletionClient, RateLimitError } from './OpenAICompatibleClient';
 import { buildPokowiMessages, ChatTurn } from './PokowiPrompt';
 
 const SYSTEM_PROMPT = [
@@ -23,7 +23,7 @@ export class PokowiChatService {
   constructor(
     private readonly config: BotConfig,
     private readonly client: Client,
-    private readonly ai: OpenAICompatibleClient,
+    private readonly ai: ChatCompletionClient,
     private readonly logger: StaffLogger,
   ) {}
 

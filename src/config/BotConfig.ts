@@ -42,6 +42,10 @@ export class BotConfig {
   readonly pokowiApiKey: string;
   readonly pokowiModel: string;
   readonly pokowiMaxTokens: number;
+  readonly pokowiProvider: 'pollinations' | 'opencode';
+  readonly pokowiOpenCodeBin: string;
+  readonly pokowiOpenCodeProxy: string;
+  readonly pokowiOpenCodeTimeoutMs: number;
 
   constructor(env: NodeJS.ProcessEnv = process.env) {
     this.token = (env.DISCORD_TOKEN ?? '').trim();
@@ -77,7 +81,24 @@ export class BotConfig {
     this.pokowiApiUrl =
       env.POKOWI_API_URL?.trim() || 'https://text.pollinations.ai/openai';
     this.pokowiApiKey = (env.POKOWI_API_KEY ?? '').trim();
-    this.pokowiModel = env.POKOWI_MODEL?.trim() || 'openai-fast';
+    this.pokowiProvider =
+      (env.POKOWI_PROVIDER ?? '').trim().toLowerCase() === 'opencode'
+        ? 'opencode'
+        : 'pollinations';
+    this.pokowiOpenCodeBin = env.POKOWI_OPENCODE_BIN?.trim() || 'opencode';
+    this.pokowiOpenCodeProxy =
+      (env.POKOWI_OPENCODE_PROXY ?? '').trim() || 'http://127.0.0.1:41987';
+    this.pokowiOpenCodeTimeoutMs = this.parseNumber(
+      env.POKOWI_OPENCODE_TIMEOUT_MS,
+      180_000,
+      10_000,
+      600_000,
+    );
+    this.pokowiModel =
+      env.POKOWI_MODEL?.trim() ||
+      (this.pokowiProvider === 'opencode'
+        ? 'opencode/deepseek-v4.1-flash-free#high'
+        : 'openai-fast');
     this.pokowiMaxTokens = this.parseNumber(env.POKOWI_MAX_TOKENS, 300, 16, 4_000);
   }
 

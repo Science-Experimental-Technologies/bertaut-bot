@@ -63,6 +63,16 @@ export class TicketViews {
       .setTimestamp();
   }
 
+  ticketRow(): ActionRowBuilder<ButtonBuilder> {
+    return new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder()
+        .setCustomId('ticket_close')
+        .setLabel('Tutup Ticket')
+        .setEmoji('🔒')
+        .setStyle(ButtonStyle.Danger),
+    );
+  }
+
   closeConfirm(): EmbedBuilder {
     return new EmbedBuilder()
       .setColor(0xfee75c)

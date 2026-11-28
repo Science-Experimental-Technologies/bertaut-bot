@@ -7,6 +7,10 @@ export interface CompletionRequest {
   temperature: number;
 }
 
+export interface ChatCompletionClient {
+  complete(request: CompletionRequest): Promise<string>;
+}
+
 export class RateLimitError extends Error {
   constructor(
     readonly status: number,
@@ -32,7 +36,7 @@ interface CompletionResponse {
   };
 }
 
-export class OpenAICompatibleClient {
+export class OpenAICompatibleClient implements ChatCompletionClient {
   constructor(
     private readonly endpoint: string,
     private readonly apiKey: string,

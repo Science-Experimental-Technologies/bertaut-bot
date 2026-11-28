@@ -117,6 +117,7 @@ export class TicketService {
     await channel.send({
       content: `${this.staffMentions()} <@${userId}>`,
       embeds: [this.views.ticket(member)],
+      components: [this.views.ticketRow()],
     });
 
     await interaction.editReply({ content: `✅ Ticket dibuat: <#${channel.id}>` });

@@ -22,7 +22,11 @@ import { InfoCommand } from '../commands/InfoCommand';
 import { ServerInfoCommand } from '../commands/ServerInfoCommand';
 import { TicketPanelCommand } from '../commands/TicketPanelCommand';
 import { VerificationPanelCommand } from '../commands/VerificationPanelCommand';
-import { OpenAICompatibleClient } from '../chat/OpenAICompatibleClient';
+import {
+  ChatCompletionClient,
+  OpenAICompatibleClient,
+} from '../chat/OpenAICompatibleClient';
+import { OpenCodeCliClient } from '../chat/OpenCodeCliClient';
 import { PokowiChatService } from '../chat/PokowiChatService';
 
 export class BertautBot {
@@ -60,7 +64,15 @@ export class BertautBot {
     this.ticketService = new TicketService(config, tickets, logger, ticketViews);
     const verificationService = new VerificationService(config, logger);
 
-    const ai = new OpenAICompatibleClient(config.pokowiApiUrl, config.pokowiApiKey);
+    const ai: ChatCompletionClient =
+      config.pokowiProvider === 'opencode'
+        ? new OpenCodeCliClient({
+            bin: config.pokowiOpenCodeBin,
+            proxyUrl: config.pokowiOpenCodeProxy,
+            timeoutMs: config.pokowiOpenCodeTimeoutMs,
+          })
+        : new OpenAICompatibleClient(config.pokowiApiUrl, config.pokowiApiKey);
+
     this.pokowiChat = new PokowiChatService(config, this.client, ai, logger);
 
     this.ticketPanel = new TicketPanelManager(

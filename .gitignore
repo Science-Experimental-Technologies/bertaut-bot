@@ -7,3 +7,6 @@ data/*.json
 data/*.tmp
 *.log
 .DS_Store
+.opencode/
+logs/
+*.bak
