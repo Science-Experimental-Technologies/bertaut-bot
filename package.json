@@ -2,7 +2,7 @@
   "name": "bertaut-bot",
   "version": "2.0.0",
   "private": true,
-  "description": "BERTAUT Discord support and verification bot",
+  "description": "Pokowi Discord bot for BERTAUT",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc -p tsconfig.json",

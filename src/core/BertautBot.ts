@@ -22,6 +22,8 @@ import { InfoCommand } from '../commands/InfoCommand';
 import { ServerInfoCommand } from '../commands/ServerInfoCommand';
 import { TicketPanelCommand } from '../commands/TicketPanelCommand';
 import { VerificationPanelCommand } from '../commands/VerificationPanelCommand';
+import { OpenAICompatibleClient } from '../chat/OpenAICompatibleClient';
+import { PokowiChatService } from '../chat/PokowiChatService';
 
 export class BertautBot {
   private readonly client: Client;
@@ -29,6 +31,7 @@ export class BertautBot {
   private readonly ticketPanel: TicketPanelManager;
   private readonly verificationPanel: VerificationPanelManager;
   private readonly ticketService: TicketService;
+  private readonly pokowiChat: PokowiChatService;
 
   constructor(private readonly config: BotConfig) {
     this.client = new Client({
@@ -36,6 +39,7 @@ export class BertautBot {
         GatewayIntentBits.Guilds,
         GatewayIntentBits.GuildMembers,
         GatewayIntentBits.GuildMessages,
+        GatewayIntentBits.MessageContent,
       ],
     });
 
@@ -55,6 +59,9 @@ export class BertautBot {
 
     this.ticketService = new TicketService(config, tickets, logger, ticketViews);
     const verificationService = new VerificationService(config, logger);
+
+    const ai = new OpenAICompatibleClient(config.pokowiApiUrl, config.pokowiApiKey);
+    this.pokowiChat = new PokowiChatService(config, this.client, ai, logger);
 
     this.ticketPanel = new TicketPanelManager(
       this.client,
@@ -100,6 +107,10 @@ export class BertautBot {
       void this.router.handle(interaction);
     });
 
+    this.client.on(Events.MessageCreate, (message) => {
+      void this.pokowiChat.handle(message);
+    });
+
     this.client.on(Events.ChannelDelete, (channel) => {
       this.ticketService.handleChannelDelete(channel);
     });
@@ -114,9 +125,13 @@ export class BertautBot {
 
   private async onReady(readyClient: Client<true>): Promise<void> {
     console.log(`✅ Logged in as ${readyClient.user.tag}`);
-    readyClient.user.setActivity('BERTAUT Support | /ticket-panel', {
+    readyClient.user.setActivity('ngobrol di #general', {
       type: ActivityType.Watching,
     });
+
+    if (this.config.pokowiEnabled) {
+      console.log(`✅ Pokowi chat ready (channel ${this.config.pokowiChannelId})`);
+    }
 
     try {
       const guild = await readyClient.guilds.fetch(this.config.guildId);

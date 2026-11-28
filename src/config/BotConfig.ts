@@ -31,6 +31,17 @@ export class BotConfig {
   readonly staffRoleIds: string[];
   readonly staffPingRoleIds: string[];
   readonly dataDir: string;
+  readonly pokowiEnabled: boolean;
+  readonly pokowiChannelId: string;
+  readonly pokowiPrefix: string;
+  readonly pokowiCooldownMs: number;
+  readonly pokowiMemoryLimit: number;
+  readonly pokowiMessageCharLimit: number;
+  readonly pokowiTotalCharLimit: number;
+  readonly pokowiApiUrl: string;
+  readonly pokowiApiKey: string;
+  readonly pokowiModel: string;
+  readonly pokowiMaxTokens: number;
 
   constructor(env: NodeJS.ProcessEnv = process.env) {
     this.token = (env.DISCORD_TOKEN ?? '').trim();
@@ -46,11 +57,58 @@ export class BotConfig {
     this.staffRoleIds = this.parseIdList(env.TICKET_STAFF_ROLE_IDS, DEFAULT_STAFF_ROLE_IDS);
     this.staffPingRoleIds = this.parseIdList(env.TICKET_STAFF_PING_ROLE_IDS, DEFAULT_STAFF_PING_ROLE_IDS);
     this.dataDir = path.resolve(process.cwd(), env.DATA_DIR?.trim() || 'data');
+    this.pokowiEnabled = this.parseBoolean(env.POKOWI_ENABLED, true);
+    this.pokowiChannelId = env.POKOWI_CHANNEL_ID?.trim() || this.generalChannelId;
+    this.pokowiPrefix = env.POKOWI_PREFIX?.trim() || 'Pokowi';
+    this.pokowiCooldownMs = this.parseNumber(env.POKOWI_COOLDOWN_MS, 10_000, 1_000, 600_000);
+    this.pokowiMemoryLimit = this.parseNumber(env.POKOWI_MEMORY_LIMIT, 50, 1, 200);
+    this.pokowiMessageCharLimit = this.parseNumber(
+      env.POKOWI_MESSAGE_CHAR_LIMIT,
+      5_000,
+      100,
+      50_000,
+    );
+    this.pokowiTotalCharLimit = this.parseNumber(
+      env.POKOWI_TOTAL_CHAR_LIMIT,
+      40_000,
+      1_000,
+      200_000,
+    );
+    this.pokowiApiUrl =
+      env.POKOWI_API_URL?.trim() || 'https://text.pollinations.ai/openai';
+    this.pokowiApiKey = (env.POKOWI_API_KEY ?? '').trim();
+    this.pokowiModel = env.POKOWI_MODEL?.trim() || 'openai-fast';
+    this.pokowiMaxTokens = this.parseNumber(env.POKOWI_MAX_TOKENS, 300, 16, 4_000);
   }
 
   private parseIdList(value: string | undefined, fallback: readonly string[]): string[] {
     const raw = (value ?? '').trim();
     const source = raw.length > 0 ? raw.split(',') : [...fallback];
     return source.map((id) => id.trim()).filter((id) => id.length > 0);
+  }
+
+  private parseBoolean(value: string | undefined, fallback: boolean): boolean {
+    const raw = (value ?? '').trim().toLowerCase();
+
+    if (!raw) {
+      return fallback;
+    }
+
+    return !['0', 'false', 'no', 'off'].includes(raw);
+  }
+
+  private parseNumber(
+    value: string | undefined,
+    fallback: number,
+    min: number,
+    max: number,
+  ): number {
+    const parsed = Number.parseInt((value ?? '').trim(), 10);
+
+    if (!Number.isFinite(parsed)) {
+      return fallback;
+    }
+
+    return Math.min(max, Math.max(min, parsed));
   }
 }
