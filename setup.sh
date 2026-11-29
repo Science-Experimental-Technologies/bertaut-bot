@@ -5,6 +5,7 @@
 #   ./setup.sh                  update, build, install unit, restart service
 #   ./setup.sh --no-start       update + build + install unit, do not start
 #   ./setup.sh --check          read-only health check
+#   ./setup.sh --with-opencode  install/upgrade OpenCode CLI to v2
 #   ./setup.sh --with-keepalive also install the sandbox keepalive timer
 #   ./setup.sh --force          discard tracked changes before pulling
 #
@@ -42,6 +43,7 @@ export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNT
 DO_START=1
 DO_CHECK=0
 WITH_KEEPALIVE=0
+WITH_OPENCODE=0
 FORCE=0
 ASKPASS=""
 
@@ -51,7 +53,7 @@ die()  { printf '[setup] ERROR: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
 usage() {
-  sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [ $# -gt 0 ]; do
@@ -59,6 +61,7 @@ while [ $# -gt 0 ]; do
     --no-start) DO_START=0 ;;
     --check) DO_CHECK=1 ;;
     --with-keepalive) WITH_KEEPALIVE=1 ;;
+    --with-opencode) WITH_OPENCODE=1 ;;
     --force) FORCE=1 ;;
     -h|--help) usage; exit 0 ;;
     *) die "Unknown option: $1" ;;
@@ -125,6 +128,36 @@ ensure_node() {
   export PATH="$HOME/.local/bin:$PATH"
   NODE_BIN="$HOME/.local/bin/node"
   log "Node installed at $NODE_BIN"
+}
+
+install_opencode() {
+  local ver
+  if have opencode; then
+    ver="$(opencode --version 2>/dev/null || true)"
+    case "$ver" in
+      2.*) log "OpenCode $ver sudah terpasang"; return 0 ;;
+    esac
+    log "Upgrade OpenCode $ver ke v2"
+    if have sudo && sudo -n true 2>/dev/null; then
+      sudo opencode upgrade --major --method npm
+    else
+      opencode upgrade --major --method npm
+    fi
+  else
+    log "Install OpenCode via npm"
+    if have sudo && sudo -n true 2>/dev/null; then
+      sudo npm install -g opencode-ai@latest
+    else
+      npm install -g opencode-ai@latest
+    fi
+  fi
+
+  if have opencode; then
+    log "OpenCode $(opencode --version 2>/dev/null) siap."
+    log "Login sekali: opencode auth login opencode --method device"
+  else
+    warn "OpenCode tidak terpasang. Jalankan manual: sudo npm install -g opencode-ai@latest"
+  fi
 }
 
 generate_deploy_key() {
@@ -440,6 +473,10 @@ main() {
   ensure_node
   ensure_repo
   ensure_env
+
+  if [ "$WITH_OPENCODE" -eq 1 ]; then
+    install_opencode
+  fi
 
   cd "$APP_DIR"
   if [ -f package-lock.json ]; then

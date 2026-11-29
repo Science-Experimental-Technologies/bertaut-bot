@@ -30,6 +30,7 @@ Opsi:
 - `--check` — read-only health check.
 - `--no-start` — install + build, jangan start service.
 - `--force` — `git reset --hard HEAD` sebelum pull.
+- `--with-opencode` — install/upgrade OpenCode CLI ke v2 (tetap perlu login sekali).
 - `--with-keepalive` — pasang timer keepalive (butuh `KEEPALIVE_TARGET=user@host`).
 
 Environment override: `APP_DIR`, `REPO_URL`, `BRANCH`, `NODE_VERSION`, `DISCORD_TOKEN`, `CLIENT_ID`, `POKOWI_PROVIDER`, `POKOWI_OPENCODE_BIN`, `POKOWI_OPENCODE_PROXY`, `POKOWI_MODEL`, `GITHUB_TOKEN`, `KEEPALIVE_TARGET`, `KEEPALIVE_PORT`, `BACKUP_DIR`.
@@ -113,28 +114,20 @@ POKOWI_MODEL="opencode/deepseek-v4.1-flash-free#high"
 - Nilai `POKOWI_MODEL` wajib dikutip: tanpa kutip, `#high` dianggap komentar oleh dotenv.
 - `POKOWI_OPENCODE_TIMEOUT_MS` default 180000; naikkan kalau jawaban sering kepotong.
 
-## Catatan uji egress — jangan diulang
+## Larangan: rotasi egress / proxy publik
 
-Semua ini sudah dicoba di VPS dan **tidak menyelesaikan masalah**, karena masalahnya
-bukan egress:
+Jangan memakai cara-cara berikut untuk mengejar kuota gratis OpenCode:
 
-| Percobaan | Hasil |
-|---|---|
-| Anonymous, IPv6 `/128` VPS | 429 |
-| Anonymous, IPv4 native VPS (`54.218.13.124`) | 429 |
-| `warp-cli` WARP, 9 registrasi berbeda | 429 |
-| WarpGate pool (`zhoushu1/warp-pool`), 2 instance SOCKS5 sehat | 429 |
-| Tor 0.4.9.15 | bootstrap macet 10%, TLS ke relay diblokir sandbox |
-| Scan proxy publik (ribuan host) | **memicu abuse lock Instabox** — sandbox di-pause |
+- rotasi registrasi WARP / `warp-cli`
+- pool WarpGate atau proxy berantai
+- Tor, snowflake, obfs4, atau jembatan sejenis
+- scan/pakai daftar proxy publik
 
-Yang terakhir itu penyebab VPS kena `Locked until ... an automatic abuse check (egress
-blocklist)`. **Jangan scan atau memakai proxy publik dari sandbox ini.**
+Semuanya sudah dicoba dan tidak menyelesaikan masalah: kuota anonymous dihitung per IP
+egress, dan IP VPS sudah habis. Yang lebih penting, scan proxy publik **memicu abuse lock
+Instabox** (egress blocklist) sehingga sandbox di-pause. Jangan diulang.
 
-Kesimpulan: rotasi egress tidak berguna. Yang benar adalah login akun.
-
-Sisa instalasi uji (sudah dimatikan, aman dihapus): container `warpgate` stopped, config
-di `/data/home/warpgate-rs/`, paket `tor` dan `snowflake-client`/`obfs4proxy` terpasang
-tapi service mati.
+Yang benar: login akun OpenCode, lalu `POKOWI_PROVIDER=opencode` tanpa proxy.
 
 ## Keamanan
 
