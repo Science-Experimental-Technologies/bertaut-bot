@@ -104,6 +104,11 @@ unit `instabox-keepalive`.
 Harness agent punya MCP server `discord` (44 tool) untuk membaca dan mengubah server
 tanpa perlu token manual. Gunakan untuk **verifikasi**, bukan untuk chat.
 
+Contoh konfigurasinya ada di `deploy/opencode/mcp-discord.example.json`. Isi
+placeholder `DISCORD_TOKEN`, `CLIENT_ID`, `GUILD_ID` lalu salin blok `mcp` ke
+`opencode.json` project. Selama placeholder belum diisi, server tidak akan connect.
+Jangan pernah commit token asli.
+
 Guild: **BERTAUT** `1400099555391045715` (55 member).
 
 Channel penting:
