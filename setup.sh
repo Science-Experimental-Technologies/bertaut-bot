@@ -278,7 +278,7 @@ ensure_env() {
     elif ! grep -q '^POKOWI_MODEL=' "$env_file"; then
       set_env POKOWI_MODEL '"opencode/deepseek-v4.1-flash-free#high"'
     fi
-    warn "POKOWI_PROVIDER=opencode: the bot needs a reachable OpenCode binary and proxy."
+    warn "POKOWI_PROVIDER=opencode: butuh binary OpenCode dan akun yang sudah login (opencode auth login opencode --method device)."
   fi
 
   chmod 600 "$env_file"
@@ -396,6 +396,8 @@ check() {
       bin="$(env_value POKOWI_OPENCODE_BIN)"
       if [ -z "$bin" ] || ! command -v "$bin" >/dev/null 2>&1; then
         warn "POKOWI_OPENCODE_BIN not executable: ${bin:-<empty>}"; rc=1
+      elif timeout 25 "$bin" auth list 2>/dev/null | grep -qi 'no authenticated integrations'; then
+        warn "OpenCode belum login (anonymous); jalankan: $bin auth login opencode --method device"; rc=1
       fi
     fi
   else

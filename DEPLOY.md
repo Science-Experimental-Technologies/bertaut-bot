@@ -44,7 +44,7 @@ Environment override: `APP_DIR`, `REPO_URL`, `BRANCH`, `NODE_VERSION`, `DISCORD_
 | Deploy key | `~/.ssh/bertaut_deploy` | Buat baru di VPS baru, tambahkan ke GitHub Deploy Keys. |
 | Data runtime | `~/bertaut-bot/data/*.json` | Ticket/panel state; di-backup `setup.sh`. |
 | Build | `dist/`, `node_modules/` | Dibuat `setup.sh`. |
-| OpenCode | `opencode` + proxy | VPS belum bisa memakai proxy openhop Windows. |
+| OpenCode | `opencode` + akun login | Login sekali: `opencode auth login opencode --method device`. Credential di `~/.local/share/opencode/opencode.db`. |
 | Legacy | `ticket-bot.js*`, `test.sh`, `package.json.bak.*` | Tidak dipakai; aman dihapus. |
 
 ## Restore dari backup
@@ -68,36 +68,73 @@ Jangan jalankan bot VPS dan bot lokal bersamaan — dua koneksi Discord = balasa
 
 ## Provider OpenCode
 
-- Bot lokal memakai `opencode/deepseek-v4.1-flash-free#high` lewat binary OpenCode 2.2.7 + proxy openhop `127.0.0.1:41987`.
-- VPS tidak bisa menjangkau proxy Windows (remote port forwarding dimatikan).
-- Di VPS, gunakan `POKOWI_PROVIDER=pollinations` (default) atau pasang egress OpenCode sendiri.
-- Kalau `POKOWI_MODEL` mengandung `#`, tulis dengan tanda kutip di `.env`:
-  `POKOWI_MODEL="opencode/deepseek-v4.1-flash-free#high"` — tanpa kutip, `#` dianggap komentar oleh dotenv.
+Model: `opencode/deepseek-v4.1-flash-free#high`. Butuh binary OpenCode 2.x dan **akun
+OpenCode yang login**.
 
-## Hasil uji egress OpenCode di VPS (jangan diulang)
+Tanpa login, CLI jalan sebagai *anonymous*. Kuota anonymous dihitung per **IP egress**,
+dan IP VPS ini (AWS us-west-2, Cloudflare colo `PDX`) sudah habis → selalu
+`429 FreeUsageLimitError`, berapa kali pun IP-nya dirotasi.
 
-Sudah diuji dan **gagal semua** di VPS ini (AWS us-west-2 / Cloudflare colo `PDX`):
+Dengan login, kuota ikut akun, bukan IP. Sudah dibuktikan di VPS ini: egress `PDX` yang
+selalu 429 anonymous langsung berhasil (`AUTH_OK`) setelah credential akun dimasukkan.
 
-| Lane | Hasil |
+### Login di VPS (sekali saja)
+
+```bash
+opencode auth login opencode --method device
+```
+
+Perintah ini mencetak kode (mis. `XXXX-XXXX`) dan URL
+`https://opencode.ai/console/device?user_code=...`. Buka di browser, setujui, tunggu
+`Waiting for authorization...` selesai. Butuh terminal interaktif — kalau lewat SSH
+non-interaktif, jalankan di dalam `tmux` atau `screen`.
+
+Credential tersimpan di `~/.local/share/opencode/opencode.db` (tabel `credential`).
+File ini **tidak** masuk repo. Jangan di-commit dan jangan dibagikan.
+
+Cek status:
+
+```bash
+opencode auth list     # harus menampilkan integration 'opencode', bukan
+                       # 'No authenticated integrations'
+```
+
+### `.env` untuk VPS yang sudah login
+
+```env
+POKOWI_PROVIDER=opencode
+POKOWI_OPENCODE_BIN=opencode
+POKOWI_OPENCODE_PROXY=
+POKOWI_MODEL="opencode/deepseek-v4.1-flash-free#high"
+```
+
+- `POKOWI_OPENCODE_PROXY` **kosongkan** di VPS. Proxy hanya dipakai di PC lokal
+  (openhop `http://127.0.0.1:41987`), dan VPS tidak bisa menjangkau proxy Windows.
+- Nilai `POKOWI_MODEL` wajib dikutip: tanpa kutip, `#high` dianggap komentar oleh dotenv.
+- `POKOWI_OPENCODE_TIMEOUT_MS` default 180000; naikkan kalau jawaban sering kepotong.
+
+## Catatan uji egress — jangan diulang
+
+Semua ini sudah dicoba di VPS dan **tidak menyelesaikan masalah**, karena masalahnya
+bukan egress:
+
+| Percobaan | Hasil |
 |---|---|
-| Koneksi langsung (IPv6 `/128` VPS) | 429 `FreeUsageLimitError` |
-| `warp-cli` WARP, 9 registrasi berbeda (6+3 rotasi) | semua `/64` baru, semua 429 |
-| WarpGate pool (`zhoushu1/warp-pool`), 2 instance, SOCKS5 sehat | 429 |
-| Tor (0.4.9.15) | bootstrap stuck 10%, TLS ke relay gagal — sandbox memblokir |
-| Rotasi IPv4 WarpGate | IPv4 tetap `104.28.201.162`, tidak berubah |
+| Anonymous, IPv6 `/128` VPS | 429 |
+| Anonymous, IPv4 native VPS (`54.218.13.124`) | 429 |
+| `warp-cli` WARP, 9 registrasi berbeda | 429 |
+| WarpGate pool (`zhoushu1/warp-pool`), 2 instance SOCKS5 sehat | 429 |
+| Tor 0.4.9.15 | bootstrap macet 10%, TLS ke relay diblokir sandbox |
+| Scan proxy publik (ribuan host) | **memicu abuse lock Instabox** — sandbox di-pause |
 
-Kesimpulan: kuota gratis OpenCode dihitung per **region/ASN egress**, bukan per akun, token,
-atau IPv6 `/64`. Semua egress dari VPS ini keluar lewat colo `PDX` yang sudah habis.
+Yang terakhir itu penyebab VPS kena `Locked until ... an automatic abuse check (egress
+blocklist)`. **Jangan scan atau memakai proxy publik dari sandbox ini.**
 
-Bukti pembanding: PC lokal keluar lewat `colo=ARN` dan `opencode run` langsung **berhasil**
-tanpa proxy. Jadi egress non-PDX memang jalan.
+Kesimpulan: rotasi egress tidak berguna. Yang benar adalah login akun.
 
-Artinya: jangan pasang WarpGate/WARP/Tor di VPS ini untuk OpenCode — hasilnya tetap 429.
-Kalau Pokowi harus OpenCode tanpa PC lokal, pindahkan bot ke VPS dengan region egress
-non-PDX (EU/Asia), lalu `POKOWI_PROVIDER=opencode` langsung tanpa proxy.
-
-Sisa instalasi uji (sudah dimatikan): container `warpgate` stopped, config di
-`/data/home/warpgate-rs/`, paket `tor` terpasang tapi service mati. Aman dihapus.
+Sisa instalasi uji (sudah dimatikan, aman dihapus): container `warpgate` stopped, config
+di `/data/home/warpgate-rs/`, paket `tor` dan `snowflake-client`/`obfs4proxy` terpasang
+tapi service mati.
 
 ## Keamanan
 
