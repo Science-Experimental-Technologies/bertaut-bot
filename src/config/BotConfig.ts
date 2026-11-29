@@ -46,6 +46,9 @@ export class BotConfig {
   readonly pokowiOpenCodeBin: string;
   readonly pokowiOpenCodeProxy: string;
   readonly pokowiOpenCodeTimeoutMs: number;
+  readonly pokowiOpenCodeAgent: string;
+  readonly pokowiFallbackProvider: 'pollinations' | 'none';
+  readonly pokowiFallbackModel: string;
 
   constructor(env: NodeJS.ProcessEnv = process.env) {
     this.token = (env.DISCORD_TOKEN ?? '').trim();
@@ -86,8 +89,15 @@ export class BotConfig {
         ? 'opencode'
         : 'pollinations';
     this.pokowiOpenCodeBin = env.POKOWI_OPENCODE_BIN?.trim() || 'opencode';
+    const proxyRaw = env.POKOWI_OPENCODE_PROXY;
     this.pokowiOpenCodeProxy =
-      (env.POKOWI_OPENCODE_PROXY ?? '').trim() || 'http://127.0.0.1:41987';
+      proxyRaw === undefined ? 'http://127.0.0.1:41987' : proxyRaw.trim();
+    this.pokowiOpenCodeAgent = env.POKOWI_OPENCODE_AGENT?.trim() || 'pokowi';
+    this.pokowiFallbackProvider =
+      (env.POKOWI_FALLBACK_PROVIDER ?? '').trim().toLowerCase() === 'none'
+        ? 'none'
+        : 'pollinations';
+    this.pokowiFallbackModel = env.POKOWI_FALLBACK_MODEL?.trim() || 'openai-fast';
     this.pokowiOpenCodeTimeoutMs = this.parseNumber(
       env.POKOWI_OPENCODE_TIMEOUT_MS,
       180_000,

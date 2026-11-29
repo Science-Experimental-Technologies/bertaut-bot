@@ -27,6 +27,7 @@ import {
   OpenAICompatibleClient,
 } from '../chat/OpenAICompatibleClient';
 import { OpenCodeCliClient } from '../chat/OpenCodeCliClient';
+import { FallbackChatClient } from '../chat/FallbackChatClient';
 import { PokowiChatService } from '../chat/PokowiChatService';
 
 export class BertautBot {
@@ -64,14 +65,20 @@ export class BertautBot {
     this.ticketService = new TicketService(config, tickets, logger, ticketViews);
     const verificationService = new VerificationService(config, logger);
 
+    const openCode = new OpenCodeCliClient({
+      bin: config.pokowiOpenCodeBin,
+      proxyUrl: config.pokowiOpenCodeProxy || undefined,
+      timeoutMs: config.pokowiOpenCodeTimeoutMs,
+      agent: config.pokowiOpenCodeAgent,
+    });
+    const pollinations = new OpenAICompatibleClient(config.pokowiApiUrl, config.pokowiApiKey);
+
     const ai: ChatCompletionClient =
       config.pokowiProvider === 'opencode'
-        ? new OpenCodeCliClient({
-            bin: config.pokowiOpenCodeBin,
-            proxyUrl: config.pokowiOpenCodeProxy,
-            timeoutMs: config.pokowiOpenCodeTimeoutMs,
-          })
-        : new OpenAICompatibleClient(config.pokowiApiUrl, config.pokowiApiKey);
+        ? config.pokowiFallbackProvider === 'pollinations'
+          ? new FallbackChatClient(openCode, pollinations, config.pokowiFallbackModel)
+          : openCode
+        : pollinations;
 
     this.pokowiChat = new PokowiChatService(config, this.client, ai, logger);
 
