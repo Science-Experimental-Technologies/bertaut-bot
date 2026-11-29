@@ -11,8 +11,6 @@ export interface OpenCodeCliClientOptions {
   agent?: string;
 }
 
-const DISABLED_MCP_SERVERS = ['instabox', 'open-computer-use'];
-
 interface OpenCodeEvent {
   type?: string;
   sessionID?: string;
@@ -53,10 +51,6 @@ export class OpenCodeCliClient {
         delete env[key];
       }
     }
-
-    env.OPENCODE_CONFIG_CONTENT = JSON.stringify({
-      mcp: Object.fromEntries(DISABLED_MCP_SERVERS.map((name) => [name, { enabled: false }])),
-    });
 
     if (this.options.proxyUrl) {
       env.HTTPS_PROXY = this.options.proxyUrl;

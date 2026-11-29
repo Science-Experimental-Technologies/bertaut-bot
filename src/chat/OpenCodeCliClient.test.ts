@@ -81,11 +81,10 @@ test('runs the tool-free agent and scrubs secrets from the child env', async () 
   assert.equal(probe.discord, 'unset');
   assert.equal(probe.pokowi, 'unset');
 
-  const config = JSON.parse(probe.config) as {
-    mcp: Record<string, { enabled: boolean }>;
-  };
-  assert.equal(config.mcp.instabox.enabled, false);
-  assert.equal(config.mcp['open-computer-use'].enabled, false);
+  // OPENCODE_CONFIG_CONTENT cannot disable MCP servers (the system config is
+  // merged after it), so the child must not pretend otherwise. Tool blocking
+  // comes from the agent definition, not from an env override.
+  assert.equal(probe.config, 'unset');
 });
 
 test('deletes the OpenCode session after answering', async () => {

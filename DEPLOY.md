@@ -194,6 +194,26 @@ POKOWI_FALLBACK_PROVIDER=pollinations   # atau none
 POKOWI_FALLBACK_MODEL=openai-fast
 ```
 
+Ini bukan sekadar jaring pengaman: kuota gratis OpenCode adalah **jumlah pesan
+per hari per akun**, bukan per IP. Kalau habis, TUI dan CLI sama-sama menampilkan
+"You've used today's free messages" dan reset pada jam yang tertulis di TUI.
+Selama sisa hari itu, semua balasan Pokowi datang dari Pollinations. Karena itu
+fallback sebaiknya jangan dimatikan (`none`) di VPS.
+
+Cek cepat bahwa jalur fallback hidup (OpenCode 429 → Pollinations menjawab):
+
+```bash
+cd ~/bertaut-bot && node -e '
+const {OpenCodeCliClient}=require("./dist/chat/OpenCodeCliClient");
+const {FallbackChatClient}=require("./dist/chat/FallbackChatClient");
+const {OpenAICompatibleClient}=require("./dist/chat/OpenAICompatibleClient");
+const req={model:"opencode/mimo-v2.6-flash-free",messages:[{role:"user",content:"Balas: OK"}],maxTokens:20,temperature:0.8};
+const oc=new OpenCodeCliClient({bin:"opencode",agent:"pokowi",timeoutMs:120000});
+new FallbackChatClient(oc,new OpenAICompatibleClient("https://text.pollinations.ai/openai",""),"openai-fast")
+  .complete(req).then(t=>console.log("FALLBACK="+t)).catch(e=>console.log("ERR="+e.name));
+'
+```
+
 ## Larangan: rotasi egress / proxy publik
 
 Jangan memakai cara-cara berikut untuk mengejar kuota gratis OpenCode:
