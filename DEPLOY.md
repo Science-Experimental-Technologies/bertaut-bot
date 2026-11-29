@@ -280,6 +280,23 @@ diulang.
 
 Yang benar: satu tunnel WARP + login akun OpenCode, lalu `POKOWI_PROVIDER=opencode`.
 
+## Keepalive Instabox (anti auto-suspend)
+
+Sandbox di-suspend kalau idle 30 menit. `instabox-keepalive` memperpanjang *activity
+lease* lewat `https://api.instabox.sh`, jadi mesin tidak ikut tidur.
+
+- Terpasang di `/root/instabox-keepalive/`, systemd unit `instabox-keepalive`
+  (`active`, renew tiap 180 s, lease TTL 300 s).
+- Key yang dipakai: API key agent scope `machines:write`, tersimpan di
+  `/root/instabox-keepalive/.env` (0600) dan `~/.config/instabox/credentials.json` (0600).
+- **Jangan jalankan `instabox logout`** — itu mencabut key yang dipakai keepalive.
+  Kalau perlu login ulang, install ulang keepalive dengan key baru.
+- Cek status: `sudo sh /root/instabox-keepalive/keepalive.sh --status`
+- Uninstall: `sudo sh /root/instabox-keepalive/keepalive.sh uninstall`
+- Rotasi maintenance aktif (01:30 / 08:00 / 13:00 / 19:00 Asia/Shanghai, plus fallback
+  20 menit sebelum max-run). Saat rotasi mesin suspend lalu resume; bot ikut restart
+  sendiri karena unit `enabled` dan `Linger=yes`.
+
 ## Keamanan
 
 - `.env` dan backup berisi token; jangan commit, jangan share.
