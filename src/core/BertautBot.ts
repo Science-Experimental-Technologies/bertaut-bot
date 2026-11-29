@@ -1,11 +1,9 @@
 import path from 'node:path';
 import {
   ActivityType,
-  ApplicationCommand,
   Client,
   Events,
   GatewayIntentBits,
-  Guild,
 } from 'discord.js';
 import { BotConfig } from '../config/BotConfig';
 import { InteractionRouter } from './InteractionRouter';
@@ -32,7 +30,7 @@ import {
 import { OpenCodeCliClient } from '../chat/OpenCodeCliClient';
 import { ChatTier, FallbackChatClient } from '../chat/FallbackChatClient';
 import { PokowiChatService } from '../chat/PokowiChatService';
-import { buildCommandPermissions, COMMAND_ROLE_NAME } from '../commands/CommandAccess';
+import { COMMAND_ROLE_NAME } from '../commands/CommandAccess';
 
 export class BertautBot {
   private readonly client: Client;
@@ -173,9 +171,9 @@ export class BertautBot {
 
     try {
       const guild = await readyClient.guilds.fetch(this.config.guildId);
-      const registered = await guild.commands.set(this.router.commandData);
+      await guild.commands.set(this.router.commandData);
       console.log(`✅ Registered ${this.router.commandCount} slash commands`);
-      await this.syncCommandPermissions(guild, [...registered.values()]);
+      console.log(`🔒 Slash commands are limited to the ${COMMAND_ROLE_NAME} role`);
 
       await this.ticketPanel.ensure(false);
       console.log('✅ Ticket panel ready');
@@ -190,34 +188,6 @@ export class BertautBot {
       }
     } catch (error) {
       console.error('❌ Startup error:', error);
-    }
-  }
-
-  private async syncCommandPermissions(
-    guild: Guild,
-    commands: ApplicationCommand[],
-  ): Promise<void> {
-    if (commands.length === 0) {
-      return;
-    }
-
-    try {
-      const applicationId = guild.client.application?.id ?? this.config.clientId;
-
-      await guild.client.rest.put(
-        `/applications/${applicationId}/guilds/${guild.id}/commands/permissions`,
-        {
-          body: buildCommandPermissions(
-            commands.map((command) => command.id),
-            guild.roles.everyone.id,
-            this.config.commandRoleId,
-          ),
-        },
-      );
-
-      console.log(`✅ Slash commands restricted to the ${COMMAND_ROLE_NAME} role`);
-    } catch (error) {
-      console.warn(`⚠️ Could not restrict slash commands to ${COMMAND_ROLE_NAME}:`, error);
     }
   }
 

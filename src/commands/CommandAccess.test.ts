@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ApplicationCommandPermissionType } from 'discord.js';
-import { buildCommandPermissions, hasCommandRole } from './CommandAccess';
+import { ApplicationCommandPermissionType, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
+import { buildCommandPermissions, hasCommandRole, staffOnly } from './CommandAccess';
 
 const BERTAUT_ROLE_ID = '1520346967874473995';
 const EVERYONE_ROLE_ID = '1400099555391045715';
@@ -51,4 +51,15 @@ test('hides commands from @everyone and grants them to the Bertaut role', () => 
     ],
   });
   assert.equal(permissions[1].id, 'cmd-2');
+});
+
+test('staff-only commands are visible to administrators only', () => {
+  const builder = staffOnly(
+    new SlashCommandBuilder().setName('demo').setDescription('Demo command'),
+  );
+
+  assert.equal(
+    builder.toJSON().default_member_permissions,
+    String(PermissionFlagsBits.Administrator),
+  );
 });

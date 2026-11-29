@@ -5,11 +5,14 @@ import {
   SlashCommandBuilder,
 } from 'discord.js';
 import { BotCommand } from './BotCommand';
+import { staffOnly } from './CommandAccess';
 
 export class ServerInfoCommand implements BotCommand {
-  readonly data = new SlashCommandBuilder()
-    .setName('serverinfo')
-    .setDescription('Show server information');
+  readonly data = staffOnly(
+    new SlashCommandBuilder()
+      .setName('serverinfo')
+      .setDescription('Show server information'),
+  );
 
   async execute(interaction: ChatInputCommandInteraction): Promise<void> {
     const guild = interaction.guild;

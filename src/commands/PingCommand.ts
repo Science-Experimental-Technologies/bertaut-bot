@@ -1,10 +1,13 @@
 import { ChatInputCommandInteraction, EmbedBuilder, SlashCommandBuilder } from 'discord.js';
 import { BotCommand } from './BotCommand';
+import { staffOnly } from './CommandAccess';
 
 export class PingCommand implements BotCommand {
-  readonly data = new SlashCommandBuilder()
-    .setName('ping')
-    .setDescription('Check bot latency');
+  readonly data = staffOnly(
+    new SlashCommandBuilder()
+      .setName('ping')
+      .setDescription('Check bot latency'),
+  );
 
   async execute(interaction: ChatInputCommandInteraction): Promise<void> {
     const before = Date.now();

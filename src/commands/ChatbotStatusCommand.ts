@@ -3,6 +3,7 @@ import { BotConfig } from '../config/BotConfig';
 import { TierStats } from '../chat/FallbackChatClient';
 import { PokowiChatService } from '../chat/PokowiChatService';
 import { BotCommand } from './BotCommand';
+import { staffOnly } from './CommandAccess';
 
 export interface ChatbotStatusRuntime {
   enabled: boolean;
@@ -18,9 +19,11 @@ export interface ChatbotStatusRuntime {
 }
 
 export class ChatbotStatusCommand implements BotCommand {
-  readonly data = new SlashCommandBuilder()
-    .setName('chatbot-status')
-    .setDescription('Status chatbot Pokowi: provider, rantai model, dan aktivitas');
+  readonly data = staffOnly(
+    new SlashCommandBuilder()
+      .setName('chatbot-status')
+      .setDescription('Status chatbot Pokowi: provider, rantai model, dan aktivitas'),
+  );
 
   constructor(
     private readonly config: BotConfig,

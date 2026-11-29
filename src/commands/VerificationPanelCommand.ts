@@ -6,12 +6,14 @@ import {
 } from 'discord.js';
 import { BotCommand } from './BotCommand';
 import { VerificationPanelManager } from '../panels/VerificationPanelManager';
+import { staffOnly } from './CommandAccess';
 
 export class VerificationPanelCommand implements BotCommand {
-  readonly data = new SlashCommandBuilder()
-    .setName('verification-panel')
-    .setDescription('Refresh the verification panel')
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
+  readonly data = staffOnly(
+    new SlashCommandBuilder()
+      .setName('verification-panel')
+      .setDescription('Refresh the verification panel'),
+  );
 
   constructor(private readonly panel: VerificationPanelManager) {}
 

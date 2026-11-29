@@ -1,10 +1,13 @@
 import { ChatInputCommandInteraction, EmbedBuilder, SlashCommandBuilder } from 'discord.js';
 import { BotCommand } from './BotCommand';
+import { staffOnly } from './CommandAccess';
 
 export class InfoCommand implements BotCommand {
-  readonly data = new SlashCommandBuilder()
-    .setName('info')
-    .setDescription('Show bot information');
+  readonly data = staffOnly(
+    new SlashCommandBuilder()
+      .setName('info')
+      .setDescription('Show bot information'),
+  );
 
   async execute(interaction: ChatInputCommandInteraction): Promise<void> {
     const uptime = process.uptime();

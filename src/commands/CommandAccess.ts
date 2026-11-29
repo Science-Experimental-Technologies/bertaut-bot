@@ -1,4 +1,4 @@
-import { ApplicationCommandPermissionType } from 'discord.js';
+import { ApplicationCommandPermissionType, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 
 export const COMMAND_ROLE_NAME = 'Bertaut';
 
@@ -17,6 +17,10 @@ export interface CommandPermissionEntry {
     type: ApplicationCommandPermissionType;
     permission: boolean;
   }>;
+}
+
+export function staffOnly(builder: SlashCommandBuilder): SlashCommandBuilder {
+  return builder.setDefaultMemberPermissions(PermissionFlagsBits.Administrator);
 }
 
 export function hasCommandRole(

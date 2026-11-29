@@ -6,12 +6,14 @@ import {
 } from 'discord.js';
 import { BotCommand } from './BotCommand';
 import { TicketPanelManager } from '../panels/TicketPanelManager';
+import { staffOnly } from './CommandAccess';
 
 export class TicketPanelCommand implements BotCommand {
-  readonly data = new SlashCommandBuilder()
-    .setName('ticket-panel')
-    .setDescription('Refresh the support ticket panel')
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
+  readonly data = staffOnly(
+    new SlashCommandBuilder()
+      .setName('ticket-panel')
+      .setDescription('Refresh the support ticket panel'),
+  );
 
   constructor(private readonly panel: TicketPanelManager) {}
 
