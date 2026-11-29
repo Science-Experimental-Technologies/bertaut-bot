@@ -1,3 +1,15 @@
+const fs = require('node:fs');
+
+if (process.argv[2] === 'session') {
+  const log = process.env.FAKE_OPENCODE_DELETE_LOG;
+
+  if (log) {
+    fs.appendFileSync(log, `${process.argv.slice(2).join(' ')}\n`);
+  }
+
+  process.exit(0);
+}
+
 let input = '';
 
 process.stdin.setEncoding('utf8');
@@ -22,15 +34,20 @@ process.stdin.on('end', () => {
     return;
   }
 
-  process.stdout.write(`${JSON.stringify({ type: 'step_start' })}\n`);
+  process.stdout.write(
+    `${JSON.stringify({ type: 'step_start', sessionID: 'ses_fake123' })}\n`,
+  );
 
   if (mode === 'ok') {
     process.stdout.write(
       `${JSON.stringify({
         type: 'text',
+        sessionID: 'ses_fake123',
         part: { type: 'text', text: 'Halo dari fake' },
       })}\n`,
     );
-    process.stdout.write(`${JSON.stringify({ type: 'step_finish' })}\n`);
+    process.stdout.write(
+      `${JSON.stringify({ type: 'step_finish', sessionID: 'ses_fake123' })}\n`,
+    );
   }
 });

@@ -119,6 +119,23 @@ opencode auth list     # harus menampilkan integration 'opencode', bukan
                        # 'No authenticated integrations'
 ```
 
+### Sesi OpenCode bersifat sementara
+
+Setiap `opencode run` membuat satu sesi baru di `~/.local/share/opencode/opencode.db`
+(`session_v2`, `session_message`, `session_part`). Bot tidak memakai `--continue`, jadi
+`OpenCodeCliClient` langsung menghapus sesi itu lewat `opencode session delete <id>`
+setelah balasan terkirim.
+
+Kalau butuh memeriksa sesi untuk debugging, matikan dulu botnya, lalu jalankan
+`opencode run` manual — sesi manual itu tidak dihapus oleh bot.
+
+Cek pertumbuhan disk:
+
+```bash
+du -sh ~/.local/share/opencode
+sqlite3 ~/.local/share/opencode/opencode.db 'select count(*) from session_v2'
+```
+
 ### `.env` untuk VPS yang sudah login + WARP
 
 ```env

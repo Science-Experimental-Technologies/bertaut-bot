@@ -1,10 +1,26 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { OpenCodeCliClient } from './OpenCodeCliClient';
 import { RateLimitError } from './OpenAICompatibleClient';
 
 const fixture = path.join(__dirname, 'test-fixtures', 'fake-opencode.cjs');
+
+async function waitFor(predicate: () => boolean, timeoutMs = 5_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+
+  while (Date.now() < deadline) {
+    if (predicate()) {
+      return;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+
+  throw new Error('timeout menunggu kondisi');
+}
 
 function createClient(mode: string): OpenCodeCliClient {
   return new OpenCodeCliClient({
@@ -42,4 +58,23 @@ test('throws RateLimitError when OpenCode reports a free-limit event', async () 
 
 test('throws when OpenCode exits without any text', async () => {
   await assert.rejects(createClient('empty').complete(request), /tanpa teks/i);
+});
+
+test('deletes the OpenCode session after answering', async () => {
+  const log = path.join(os.tmpdir(), `fake-opencode-delete-${process.pid}-${Date.now()}.log`);
+  const client = new OpenCodeCliClient({
+    bin: process.execPath,
+    binArgs: [fixture],
+    env: { FAKE_OPENCODE_MODE: 'ok', FAKE_OPENCODE_DELETE_LOG: log },
+    timeoutMs: 10_000,
+  });
+
+  try {
+    await client.complete(request);
+    await waitFor(() => fs.existsSync(log));
+
+    assert.match(fs.readFileSync(log, 'utf8'), /session delete ses_fake123/);
+  } finally {
+    fs.rmSync(log, { force: true });
+  }
 });

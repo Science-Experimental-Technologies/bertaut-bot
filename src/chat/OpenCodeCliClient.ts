@@ -12,6 +12,7 @@ export interface OpenCodeCliClientOptions {
 
 interface OpenCodeEvent {
   type?: string;
+  sessionID?: string;
   part?: {
     type?: string;
     text?: string;
@@ -59,6 +60,7 @@ export class OpenCodeCliClient {
       });
 
       const texts: string[] = [];
+      const sessionIds: string[] = [];
       let stderr = '';
       let buffered = '';
       let providerError: Error | null = null;
@@ -68,6 +70,7 @@ export class OpenCodeCliClient {
       const timer = setTimeout(() => {
         finish(() => {
           child.kill();
+          this.pruneSessions(sessionIds, env);
           reject(new Error('OpenCode timeout'));
         });
       }, this.options.timeoutMs ?? 180_000);
@@ -95,6 +98,10 @@ export class OpenCodeCliClient {
           event = JSON.parse(trimmed) as OpenCodeEvent;
         } catch {
           return;
+        }
+
+        if (event.sessionID) {
+          sessionIds.push(event.sessionID);
         }
 
         if (event.type === 'text' && event.part?.type === 'text' && event.part.text) {
@@ -137,6 +144,7 @@ export class OpenCodeCliClient {
 
       child.on('error', (error) => {
         finish(() => {
+          this.pruneSessions(sessionIds, env);
           reject(
             new Error(`Gagal menjalankan OpenCode (${this.options.bin}): ${error.message}`),
           );
@@ -147,6 +155,7 @@ export class OpenCodeCliClient {
         finish(() => {
           handleLine(buffered);
           buffered = '';
+          this.pruneSessions(sessionIds, env);
 
           const answer = texts.join('').trim();
 
@@ -181,6 +190,28 @@ export class OpenCodeCliClient {
       child.stdin.on('error', () => {});
       child.stdin.end(prompt);
     });
+  }
+
+  // Tiap `run` menyimpan sesi baru di opencode.db. Bot tidak memakai --continue,
+  // jadi sesi dihapus lagi supaya data tidak menumpuk di disk VPS.
+  private pruneSessions(sessionIds: string[], env: NodeJS.ProcessEnv): void {
+    for (const sessionId of new Set(sessionIds)) {
+      if (!/^ses_[A-Za-z0-9]+$/.test(sessionId)) {
+        continue;
+      }
+
+      try {
+        const child = spawn(
+          this.options.bin,
+          [...(this.options.binArgs ?? []), 'session', 'delete', sessionId],
+          { env, stdio: 'ignore', windowsHide: true, detached: true },
+        );
+        child.on('error', () => {});
+        child.unref();
+      } catch {
+        // best-effort: kegagalan hapus tidak boleh menggagalkan balasan
+      }
+    }
   }
 }
 
