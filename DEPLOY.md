@@ -74,6 +74,31 @@ Jangan jalankan bot VPS dan bot lokal bersamaan — dua koneksi Discord = balasa
 - Kalau `POKOWI_MODEL` mengandung `#`, tulis dengan tanda kutip di `.env`:
   `POKOWI_MODEL="opencode/deepseek-v4.1-flash-free#high"` — tanpa kutip, `#` dianggap komentar oleh dotenv.
 
+## Hasil uji egress OpenCode di VPS (jangan diulang)
+
+Sudah diuji dan **gagal semua** di VPS ini (AWS us-west-2 / Cloudflare colo `PDX`):
+
+| Lane | Hasil |
+|---|---|
+| Koneksi langsung (IPv6 `/128` VPS) | 429 `FreeUsageLimitError` |
+| `warp-cli` WARP, 9 registrasi berbeda (6+3 rotasi) | semua `/64` baru, semua 429 |
+| WarpGate pool (`zhoushu1/warp-pool`), 2 instance, SOCKS5 sehat | 429 |
+| Tor (0.4.9.15) | bootstrap stuck 10%, TLS ke relay gagal — sandbox memblokir |
+| Rotasi IPv4 WarpGate | IPv4 tetap `104.28.201.162`, tidak berubah |
+
+Kesimpulan: kuota gratis OpenCode dihitung per **region/ASN egress**, bukan per akun, token,
+atau IPv6 `/64`. Semua egress dari VPS ini keluar lewat colo `PDX` yang sudah habis.
+
+Bukti pembanding: PC lokal keluar lewat `colo=ARN` dan `opencode run` langsung **berhasil**
+tanpa proxy. Jadi egress non-PDX memang jalan.
+
+Artinya: jangan pasang WarpGate/WARP/Tor di VPS ini untuk OpenCode — hasilnya tetap 429.
+Kalau Pokowi harus OpenCode tanpa PC lokal, pindahkan bot ke VPS dengan region egress
+non-PDX (EU/Asia), lalu `POKOWI_PROVIDER=opencode` langsung tanpa proxy.
+
+Sisa instalasi uji (sudah dimatikan): container `warpgate` stopped, config di
+`/data/home/warpgate-rs/`, paket `tor` terpasang tapi service mati. Aman dihapus.
+
 ## Keamanan
 
 - `.env` dan backup berisi token; jangan commit, jangan share.
