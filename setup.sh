@@ -173,16 +173,17 @@ install_opencode() {
   local ver
   if have opencode; then
     ver="$(opencode --version 2>/dev/null || true)"
-    if [ "${ver#2.}" != "$ver" ]; then
-      log "OpenCode $ver sudah terpasang"
-    else
-      log "Upgrade OpenCode ${ver:-?} ke v2"
-      if have sudo && sudo -n true 2>/dev/null; then
-        sudo opencode upgrade --major --method npm
-      else
-        opencode upgrade --major --method npm
-      fi
-    fi
+    case "$ver" in
+      *2.*) log "OpenCode $ver sudah terpasang" ;;
+      *)
+        log "Upgrade OpenCode ${ver:-?} ke v2"
+        if have sudo && sudo -n true 2>/dev/null; then
+          sudo opencode upgrade --method npm || warn "Upgrade OpenCode gagal; lanjut dengan versi sekarang"
+        else
+          opencode upgrade --method npm || warn "Upgrade OpenCode gagal; lanjut dengan versi sekarang"
+        fi
+        ;;
+    esac
   else
     log "Install OpenCode via npm"
     if have sudo && sudo -n true 2>/dev/null; then
@@ -355,7 +356,9 @@ ensure_env() {
     elif ! grep -q '^POKOWI_MODEL=' "$env_file"; then
       set_env POKOWI_MODEL '"opencode/deepseek-v4.1-flash-free#high"'
     fi
-    warn "POKOWI_PROVIDER=opencode: butuh binary OpenCode dan akun yang sudah login (opencode auth login opencode --method device)."
+    if ! have "${POKOWI_OPENCODE_BIN:-opencode}"; then
+      warn "POKOWI_PROVIDER=opencode tapi binary '${POKOWI_OPENCODE_BIN:-opencode}' belum ada. Jalankan: ./setup.sh --with-opencode"
+    fi
   fi
 
   chmod 600 "$env_file"
