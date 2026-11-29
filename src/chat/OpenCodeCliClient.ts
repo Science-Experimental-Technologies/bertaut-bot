@@ -8,7 +8,10 @@ export interface OpenCodeCliClientOptions {
   proxyUrl?: string;
   timeoutMs?: number;
   env?: NodeJS.ProcessEnv;
+  agent?: string;
 }
+
+const DISABLED_MCP_SERVERS = ['instabox', 'open-computer-use'];
 
 interface OpenCodeEvent {
   type?: string;
@@ -34,6 +37,7 @@ export class OpenCodeCliClient {
       'run',
       '--format',
       'json',
+      ...(this.options.agent ? ['--agent', this.options.agent] : []),
       '-m',
       request.model,
     ];
@@ -43,6 +47,16 @@ export class OpenCodeCliClient {
       ...this.options.env,
       OPENCODE_DISABLE_AUTOUPDATE: '1',
     };
+
+    for (const key of Object.keys(env)) {
+      if (key.startsWith('DISCORD_') || key.startsWith('POKOWI_')) {
+        delete env[key];
+      }
+    }
+
+    env.OPENCODE_CONFIG_CONTENT = JSON.stringify({
+      mcp: Object.fromEntries(DISABLED_MCP_SERVERS.map((name) => [name, { enabled: false }])),
+    });
 
     if (this.options.proxyUrl) {
       env.HTTPS_PROXY = this.options.proxyUrl;

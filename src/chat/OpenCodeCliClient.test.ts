@@ -60,6 +60,34 @@ test('throws when OpenCode exits without any text', async () => {
   await assert.rejects(createClient('empty').complete(request), /tanpa teks/i);
 });
 
+test('runs the tool-free agent and scrubs secrets from the child env', async () => {
+  const client = new OpenCodeCliClient({
+    bin: process.execPath,
+    binArgs: [fixture],
+    agent: 'pokowi',
+    env: { FAKE_OPENCODE_MODE: 'probe', DISCORD_TOKEN: 'rahasia', POKOWI_API_KEY: 'kunci' },
+    timeoutMs: 10_000,
+  });
+
+  const probe = JSON.parse(await client.complete(request)) as {
+    argv: string[];
+    discord: string;
+    pokowi: string;
+    config: string;
+  };
+
+  assert.ok(probe.argv.includes('--agent'));
+  assert.equal(probe.argv[probe.argv.indexOf('--agent') + 1], 'pokowi');
+  assert.equal(probe.discord, 'unset');
+  assert.equal(probe.pokowi, 'unset');
+
+  const config = JSON.parse(probe.config) as {
+    mcp: Record<string, { enabled: boolean }>;
+  };
+  assert.equal(config.mcp.instabox.enabled, false);
+  assert.equal(config.mcp['open-computer-use'].enabled, false);
+});
+
 test('deletes the OpenCode session after answering', async () => {
   const log = path.join(os.tmpdir(), `fake-opencode-delete-${process.pid}-${Date.now()}.log`);
   const client = new OpenCodeCliClient({
