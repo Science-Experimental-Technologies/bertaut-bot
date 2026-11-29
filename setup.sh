@@ -203,6 +203,25 @@ install_opencode() {
   else
     log "Credential akun OpenCode sudah ada."
   fi
+
+  install_opencode_agent || true
+}
+
+install_opencode_agent() {
+  local src="$APP_DIR/deploy/opencode/agent/pokowi.md"
+  local dst="$HOME/.config/opencode/agent/pokowi.md"
+
+  if [ ! -f "$src" ]; then
+    warn "agent file missing in repo: $src"; return 1
+  fi
+
+  mkdir -p "$(dirname "$dst")"
+  if cmp -s "$src" "$dst"; then
+    log "OpenCode agent pokowi sudah terpasang"
+  else
+    cp "$src" "$dst"
+    log "OpenCode agent pokowi dipasang di $dst"
+  fi
 }
 
 generate_deploy_key() {
@@ -478,6 +497,9 @@ check() {
         warn "POKOWI_OPENCODE_BIN not executable: ${bin:-<empty>}"; rc=1
       elif timeout 25 "$bin" auth list 2>/dev/null | grep -qi 'no authenticated integrations'; then
         warn "OpenCode belum login (anonymous); jalankan: $bin auth login opencode --method device"; rc=1
+      fi
+      if [ ! -f "$HOME/.config/opencode/agent/pokowi.md" ]; then
+        warn "OpenCode agent pokowi belum terpasang; jalankan ./setup.sh --with-opencode"; rc=1
       fi
       if ! have warp-cli; then
         warn "warp-cli tidak ada; egress datacenter akan kena 429 (jalankan: ./setup.sh --with-opencode)"; rc=1
