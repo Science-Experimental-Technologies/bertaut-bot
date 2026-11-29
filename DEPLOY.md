@@ -69,8 +69,16 @@ Jangan jalankan bot VPS dan bot lokal bersamaan — dua koneksi Discord = balasa
 
 ## Provider OpenCode
 
-Model: `opencode/deepseek-v4.1-flash-free#high`. Butuh binary OpenCode 2.x dan **akun
-OpenCode yang login**.
+Model VPS saat ini: `opencode/mimo-v2.6-flash-free` (tanpa varian — paling hemat untuk
+balasan chat harian). Butuh binary OpenCode 2.x dan **akun OpenCode yang login**.
+
+Varian (`#low`, `#high`, ...) hanya ada di sebagian model. Model yang tidak punya varian
+akan menolak dengan `provider.no-route: Variant unavailable`. Cek dulu dengan:
+
+```bash
+opencode models | grep <nama-model>
+opencode --standalone run -m "opencode/<model>#<varian>" "tes"
+```
 
 Tanpa login, CLI jalan sebagai *anonymous* dan kuota dihitung per **IP egress**; IP
 datacenter VPS sudah habis → `429 FreeUsageLimitError`.
@@ -142,12 +150,14 @@ sqlite3 ~/.local/share/opencode/opencode.db 'select count(*) from session_v2'
 POKOWI_PROVIDER=opencode
 POKOWI_OPENCODE_BIN=opencode
 POKOWI_OPENCODE_PROXY=
-POKOWI_MODEL="opencode/deepseek-v4.1-flash-free#high"
+POKOWI_MODEL=opencode/mimo-v2.6-flash-free
 ```
 
 - `POKOWI_OPENCODE_PROXY` **kosongkan** di VPS. WARP sudah menangani egress di level
   sistem; proxy hanya dipakai di PC lokal (openhop `http://127.0.0.1:41987`).
-- Nilai `POKOWI_MODEL` wajib dikutip: tanpa kutip, `#high` dianggap komentar oleh dotenv.
+- Kalau modelnya memakai varian (`...-free#high`), nilainya **wajib dikutip**:
+  `POKOWI_MODEL="opencode/deepseek-v4.1-flash-free#high"` — tanpa kutip, `#` dianggap
+  komentar oleh dotenv.
 - `POKOWI_OPENCODE_TIMEOUT_MS` default 180000; naikkan kalau jawaban sering kepotong.
 
 ## Larangan: rotasi egress / proxy publik
