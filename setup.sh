@@ -5,7 +5,7 @@
 #   ./setup.sh                  update, build, install unit, restart service
 #   ./setup.sh --no-start       update + build + install unit, do not start
 #   ./setup.sh --check          read-only health check
-#   ./setup.sh --with-opencode  install/upgrade OpenCode CLI to v2
+#   ./setup.sh --with-opencode  install/upgrade OpenCode CLI to v2 + Cloudflare WARP
 #   ./setup.sh --with-keepalive also install the sandbox keepalive timer
 #   ./setup.sh --force          discard tracked changes before pulling
 #
@@ -130,18 +130,58 @@ ensure_node() {
   log "Node installed at $NODE_BIN"
 }
 
+install_warp() {
+  local codename i
+  if ! have warp-cli; then
+    log "Install Cloudflare WARP (egress non-datacenter untuk OpenCode)"
+    ensure_pkg gpg gnupg || return 1
+    curl -fsSL https://pkg.cloudflareclient.com/pubkey.gpg -o /tmp/bertaut-warp.gpg \
+      || { warn "Gagal unduh key WARP"; return 1; }
+    sudo gpg --yes --dearmor -o /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg /tmp/bertaut-warp.gpg \
+      || { warn "Gagal dearmor key WARP"; return 1; }
+    codename="$(. /etc/os-release 2>/dev/null && printf '%s' "${VERSION_CODENAME:-bookworm}")"
+    printf 'deb [signed-by=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg] https://pkg.cloudflareclient.com/ %s main\n' \
+      "$codename" | sudo tee /etc/apt/sources.list.d/cloudflare-client.list >/dev/null
+    sudo apt-get update -qq >/dev/null 2>&1 || true
+    sudo apt-get install -y cloudflare-warp >/dev/null 2>&1 \
+      || { warn "Gagal install cloudflare-warp"; return 1; }
+  fi
+
+  have warp-cli || { warn "warp-cli tidak tersedia"; return 1; }
+
+  if ! warp-cli --accept-tos registration show >/dev/null 2>&1; then
+    log "Registrasi WARP"
+    warp-cli --accept-tos registration new >/dev/null 2>&1 || warn "Registrasi WARP gagal"
+  fi
+
+  warp-cli --accept-tos mode warp >/dev/null 2>&1 || true
+  warp-cli --accept-tos connect >/dev/null 2>&1 || true
+
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    if warp-cli --accept-tos status 2>/dev/null | grep -q '^Status update: Connected'; then
+      log "WARP connected"
+      return 0
+    fi
+    sleep 5
+  done
+
+  warn "WARP belum Connected. Cek: warp-cli --accept-tos status"
+  return 1
+}
+
 install_opencode() {
   local ver
   if have opencode; then
     ver="$(opencode --version 2>/dev/null || true)"
-    case "$ver" in
-      2.*) log "OpenCode $ver sudah terpasang"; return 0 ;;
-    esac
-    log "Upgrade OpenCode $ver ke v2"
-    if have sudo && sudo -n true 2>/dev/null; then
-      sudo opencode upgrade --major --method npm
+    if [ "${ver#2.}" != "$ver" ]; then
+      log "OpenCode $ver sudah terpasang"
     else
-      opencode upgrade --major --method npm
+      log "Upgrade OpenCode ${ver:-?} ke v2"
+      if have sudo && sudo -n true 2>/dev/null; then
+        sudo opencode upgrade --major --method npm
+      else
+        opencode upgrade --major --method npm
+      fi
     fi
   else
     log "Install OpenCode via npm"
@@ -152,11 +192,15 @@ install_opencode() {
     fi
   fi
 
-  if have opencode; then
-    log "OpenCode $(opencode --version 2>/dev/null) siap."
-    log "Login sekali: opencode auth login opencode --method device"
+  have opencode || { warn "OpenCode tidak terpasang. Jalankan: sudo npm install -g opencode-ai@latest"; return 1; }
+
+  install_warp || true
+
+  log "OpenCode $(opencode --version 2>/dev/null) siap."
+  if timeout 30 opencode auth list 2>/dev/null | grep -qi 'no authenticated integrations'; then
+    warn "Belum login. Jalankan: opencode auth login opencode --method device"
   else
-    warn "OpenCode tidak terpasang. Jalankan manual: sudo npm install -g opencode-ai@latest"
+    log "Credential akun OpenCode sudah ada."
   fi
 }
 
@@ -431,6 +475,11 @@ check() {
         warn "POKOWI_OPENCODE_BIN not executable: ${bin:-<empty>}"; rc=1
       elif timeout 25 "$bin" auth list 2>/dev/null | grep -qi 'no authenticated integrations'; then
         warn "OpenCode belum login (anonymous); jalankan: $bin auth login opencode --method device"; rc=1
+      fi
+      if ! have warp-cli; then
+        warn "warp-cli tidak ada; egress datacenter akan kena 429 (jalankan: ./setup.sh --with-opencode)"; rc=1
+      elif ! warp-cli --accept-tos status 2>/dev/null | grep -q '^Status update: Connected'; then
+        warn "WARP belum Connected; OpenCode akan kena 429. Jalankan: warp-cli --accept-tos connect"; rc=1
       fi
     fi
   else

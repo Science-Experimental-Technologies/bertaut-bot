@@ -30,7 +30,7 @@ Opsi:
 - `--check` — read-only health check.
 - `--no-start` — install + build, jangan start service.
 - `--force` — `git reset --hard HEAD` sebelum pull.
-- `--with-opencode` — install/upgrade OpenCode CLI ke v2 (tetap perlu login sekali).
+- `--with-opencode` — install/upgrade OpenCode CLI ke v2 + Cloudflare WARP (tetap perlu login sekali).
 - `--with-keepalive` — pasang timer keepalive (butuh `KEEPALIVE_TARGET=user@host`).
 
 Environment override: `APP_DIR`, `REPO_URL`, `BRANCH`, `NODE_VERSION`, `DISCORD_TOKEN`, `CLIENT_ID`, `POKOWI_PROVIDER`, `POKOWI_OPENCODE_BIN`, `POKOWI_OPENCODE_PROXY`, `POKOWI_MODEL`, `GITHUB_TOKEN`, `KEEPALIVE_TARGET`, `KEEPALIVE_PORT`, `BACKUP_DIR`.
@@ -72,12 +72,30 @@ Jangan jalankan bot VPS dan bot lokal bersamaan — dua koneksi Discord = balasa
 Model: `opencode/deepseek-v4.1-flash-free#high`. Butuh binary OpenCode 2.x dan **akun
 OpenCode yang login**.
 
-Tanpa login, CLI jalan sebagai *anonymous*. Kuota anonymous dihitung per **IP egress**,
-dan IP VPS ini (AWS us-west-2, Cloudflare colo `PDX`) sudah habis → selalu
-`429 FreeUsageLimitError`, berapa kali pun IP-nya dirotasi.
+Tanpa login, CLI jalan sebagai *anonymous* dan kuota dihitung per **IP egress**; IP
+datacenter VPS sudah habis → `429 FreeUsageLimitError`.
 
-Dengan login, kuota ikut akun, bukan IP. Sudah dibuktikan di VPS ini: egress `PDX` yang
-selalu 429 anonymous langsung berhasil (`AUTH_OK`) setelah credential akun dimasukkan.
+Login saja **tidak cukup** di VPS. Terbukti: credential yang sama berhasil dari PC lokal
+(IP residensial, `colo=ARN`) tetapi tetap 429 dari IP native AWS VPS (`34.209.99.76`,
+`2600:1f14:34cf:7b36::/64`). Artinya IP datacenter diblokir untuk free tier, terlepas
+dari akun.
+
+Yang membuatnya jalan: **satu koneksi Cloudflare WARP** (IP konsumen Cloudflare, bukan
+AWS). Dengan WARP aktif + login, model free langsung menjawab (`VPS_LOGIN_OK`, cost 0).
+
+### WARP (wajib di VPS)
+
+`./setup.sh --with-opencode` sudah mengurus ini: pasang `cloudflare-warp`, registrasi
+sekali, `mode warp`, lalu `connect`. `warp-svc` enabled, jadi otomatis nyala setelah
+reboot. Cek manual:
+
+```bash
+warp-cli --accept-tos status        # harus 'Status update: Connected'
+curl -s https://www.cloudflare.com/cdn-cgi/trace | grep -E '^(ip|colo)='
+```
+
+Ini **bukan** rotasi: satu registrasi, satu tunnel, dipakai terus. Jangan dihapus/dibuat
+ulang kecuali benar-benar perlu.
 
 ### Login di VPS (sekali saja)
 
@@ -88,7 +106,8 @@ opencode auth login opencode --method device
 Perintah ini mencetak kode (mis. `XXXX-XXXX`) dan URL
 `https://opencode.ai/console/device?user_code=...`. Buka di browser, setujui, tunggu
 `Waiting for authorization...` selesai. Butuh terminal interaktif — kalau lewat SSH
-non-interaktif, jalankan di dalam `tmux` atau `screen`.
+non-interaktif, jalankan di dalam `tmux`/`screen` atau dengan `setsid nohup` lalu baca
+log-nya.
 
 Credential tersimpan di `~/.local/share/opencode/opencode.db` (tabel `credential`).
 File ini **tidak** masuk repo. Jangan di-commit dan jangan dibagikan.
@@ -100,7 +119,7 @@ opencode auth list     # harus menampilkan integration 'opencode', bukan
                        # 'No authenticated integrations'
 ```
 
-### `.env` untuk VPS yang sudah login
+### `.env` untuk VPS yang sudah login + WARP
 
 ```env
 POKOWI_PROVIDER=opencode
@@ -109,8 +128,8 @@ POKOWI_OPENCODE_PROXY=
 POKOWI_MODEL="opencode/deepseek-v4.1-flash-free#high"
 ```
 
-- `POKOWI_OPENCODE_PROXY` **kosongkan** di VPS. Proxy hanya dipakai di PC lokal
-  (openhop `http://127.0.0.1:41987`), dan VPS tidak bisa menjangkau proxy Windows.
+- `POKOWI_OPENCODE_PROXY` **kosongkan** di VPS. WARP sudah menangani egress di level
+  sistem; proxy hanya dipakai di PC lokal (openhop `http://127.0.0.1:41987`).
 - Nilai `POKOWI_MODEL` wajib dikutip: tanpa kutip, `#high` dianggap komentar oleh dotenv.
 - `POKOWI_OPENCODE_TIMEOUT_MS` default 180000; naikkan kalau jawaban sering kepotong.
 
@@ -118,16 +137,16 @@ POKOWI_MODEL="opencode/deepseek-v4.1-flash-free#high"
 
 Jangan memakai cara-cara berikut untuk mengejar kuota gratis OpenCode:
 
-- rotasi registrasi WARP / `warp-cli`
+- rotasi registrasi WARP / `warp-cli` berulang
 - pool WarpGate atau proxy berantai
 - Tor, snowflake, obfs4, atau jembatan sejenis
 - scan/pakai daftar proxy publik
 
-Semuanya sudah dicoba dan tidak menyelesaikan masalah: kuota anonymous dihitung per IP
-egress, dan IP VPS sudah habis. Yang lebih penting, scan proxy publik **memicu abuse lock
-Instabox** (egress blocklist) sehingga sandbox di-pause. Jangan diulang.
+Tidak ada yang menyelesaikan masalah, dan scan proxy publik **memicu abuse lock
+Instabox** (egress blocklist) sehingga sandbox di-pause sampai berjam-jam. Jangan
+diulang.
 
-Yang benar: login akun OpenCode, lalu `POKOWI_PROVIDER=opencode` tanpa proxy.
+Yang benar: satu tunnel WARP + login akun OpenCode, lalu `POKOWI_PROVIDER=opencode`.
 
 ## Keamanan
 
