@@ -105,6 +105,50 @@ test('falls back to a plain send when the replied message no longer exists', asy
   assert.equal(service.getStatus().errors, 0);
 });
 
+test('keeps the typing indicator alive until the answer is sent', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+
+  const sent: unknown[] = [];
+  const replied: unknown[] = [];
+  const { logger } = makeLogger();
+  let typingCalls = 0;
+  let finish: (value: string) => void = () => {};
+  const pending = new Promise<string>((resolve) => {
+    finish = resolve;
+  });
+  const service = new PokowiChatService(
+    makeConfig(),
+    { user: { id: 'bot-1' } } as unknown as Client,
+    { complete: () => pending } as unknown as ChatCompletionClient,
+    logger,
+  );
+  const message = makeMessage({ sent, replied });
+  (message.channel as unknown as { sendTyping: () => Promise<void> }).sendTyping =
+    async () => {
+      typingCalls += 1;
+    };
+
+  const running = service.handle(message);
+
+  for (let i = 0; i < 5; i += 1) {
+    await Promise.resolve();
+  }
+
+  assert.equal(typingCalls, 1);
+
+  t.mock.timers.tick(8000);
+  assert.equal(typingCalls, 2);
+
+  t.mock.timers.tick(8000);
+  assert.equal(typingCalls, 3);
+
+  finish('halo juga wkwk');
+  await running;
+
+  t.mock.timers.tick(30000);
+  assert.equal(typingCalls, 3);
+});
+
 test('reports other reply failures to the staff log', async () => {
   const sent: unknown[] = [];
   const replied: unknown[] = [];

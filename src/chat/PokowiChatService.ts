@@ -116,10 +116,10 @@ export class PokowiChatService {
     this.lastAttemptAt = now;
     this.inFlight = true;
 
+    let stopTyping: () => void = () => {};
+
     try {
-      if (message.channel.isTextBased() && 'sendTyping' in message.channel) {
-        await message.channel.sendTyping().catch(() => {});
-      }
+      stopTyping = startTypingKeepAlive(message.channel);
 
       const history = await this.fetchHistory(message);
       const messages: ChatTurn[] = buildPokowiMessages({
@@ -163,6 +163,7 @@ export class PokowiChatService {
         ])
         .catch(() => {});
     } finally {
+      stopTyping();
       this.inFlight = false;
     }
   }
@@ -210,6 +211,28 @@ export class PokowiChatService {
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const TYPING_REFRESH_MS = 8000;
+
+function startTypingKeepAlive(channel: Message['channel']): () => void {
+  if (!channel.isTextBased() || !('sendTyping' in channel)) {
+    return () => {};
+  }
+
+  const target = channel;
+  const ping = () => {
+    void target.sendTyping().catch(() => {});
+  };
+
+  ping();
+  const timer = setInterval(ping, TYPING_REFRESH_MS);
+
+  if (typeof timer.unref === 'function') {
+    timer.unref();
+  }
+
+  return () => clearInterval(timer);
 }
 
 function isUnknownMessageReference(error: unknown): boolean {
