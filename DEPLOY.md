@@ -73,11 +73,15 @@ Setiap balasan mencoba tier berikut sampai ada yang menjawab:
 
 | Tier | Model | Butuh |
 |---|---|---|
-| 1 (utama) | `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` | credential NVIDIA |
+| 1 (utama) | `nvidia/stepfun-ai/step-5-preview` | credential NVIDIA |
 | 2 (opsional) | `POKOWI_OPENCODE_FALLBACK_MODEL`, mis. `opencode/mimo-v2.6-flash-free` | akun console OpenCode |
 | 3 | Pollinations `openai-fast` | jaringan saja |
 
-Tier 1 dipilih karena NVIDIA menyediakan kuota model secara resmi untuk pemegang API key.
+Tier 1 dipilih karena NVIDIA menyediakan kuota model secara resmi untuk pemegang API key,
+dan `step-5-preview` paling konsisten meniru gaya chat Gen-Z: 7-16 detik per balasan,
+grammar bersih, slang tidak ditumpuk. Model yang lebih besar (`mistral-large`,
+`kimi-k3.1-pro`) memang lebih pintar tapi 70-150 detik per balasan, terlalu lambat untuk
+Discord. `nemotron-3.5-lightning` cepat tapi sering mengarang kata.
 Tier 2 mati kalau `POKOWI_OPENCODE_FALLBACK_MODEL` kosong. Tier 3 mati kalau
 `POKOWI_FALLBACK_PROVIDER=none`.
 
@@ -90,7 +94,7 @@ POKOWI_PROVIDER=opencode
 POKOWI_OPENCODE_BIN=opencode
 POKOWI_OPENCODE_AGENT=pokowi
 POKOWI_OPENCODE_PROXY=
-POKOWI_MODEL=nvidia/nvidia/nemotron-3.5-lightning-30b-a3b
+POKOWI_MODEL=nvidia/stepfun-ai/step-5-preview
 POKOWI_OPENCODE_FALLBACK_MODEL=opencode/mimo-v2.6-flash-free
 POKOWI_FALLBACK_PROVIDER=pollinations
 POKOWI_FALLBACK_MODEL=openai-fast
