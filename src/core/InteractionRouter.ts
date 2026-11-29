@@ -1,5 +1,6 @@
-import { Interaction, MessageFlags, SlashCommandBuilder } from 'discord.js';
+import { GuildMember, Interaction, MessageFlags, SlashCommandBuilder } from 'discord.js';
 import { BotCommand } from '../commands/BotCommand';
+import { COMMAND_ROLE_NAME, hasCommandRole } from '../commands/CommandAccess';
 import { TicketService } from '../services/TicketService';
 import { VerificationService } from '../services/VerificationService';
 
@@ -9,6 +10,7 @@ export class InteractionRouter {
   constructor(
     private readonly ticketService: TicketService,
     private readonly verificationService: VerificationService,
+    private readonly commandRoleId: string,
   ) {}
 
   register(...commands: BotCommand[]): void {
@@ -31,6 +33,14 @@ export class InteractionRouter {
         const command = this.commands.get(interaction.commandName);
 
         if (!command) {
+          return;
+        }
+
+        if (!hasCommandRole(interaction.member as GuildMember | null, this.commandRoleId)) {
+          await interaction.reply({
+            content: `🔒 Command ini cuma buat yang punya role **${COMMAND_ROLE_NAME}**.`,
+            flags: MessageFlags.Ephemeral,
+          });
           return;
         }
 

@@ -30,6 +30,7 @@ export class BotConfig {
   readonly generalChannelId: string;
   readonly staffRoleIds: string[];
   readonly staffPingRoleIds: string[];
+  readonly commandRoleId: string;
   readonly dataDir: string;
   readonly pokowiEnabled: boolean;
   readonly pokowiChannelId: string;
@@ -64,6 +65,7 @@ export class BotConfig {
     this.generalChannelId = env.GENERAL_CHANNEL_ID?.trim() || '1520347001043157062';
     this.staffRoleIds = this.parseIdList(env.TICKET_STAFF_ROLE_IDS, DEFAULT_STAFF_ROLE_IDS);
     this.staffPingRoleIds = this.parseIdList(env.TICKET_STAFF_PING_ROLE_IDS, DEFAULT_STAFF_PING_ROLE_IDS);
+    this.commandRoleId = env.COMMAND_ROLE_ID?.trim() || '1520346967874473995';
     this.dataDir = path.resolve(process.cwd(), env.DATA_DIR?.trim() || 'data');
     this.pokowiEnabled = this.parseBoolean(env.POKOWI_ENABLED, true);
     this.pokowiChannelId = env.POKOWI_CHANNEL_ID?.trim() || this.generalChannelId;
