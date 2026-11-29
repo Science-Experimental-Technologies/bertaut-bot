@@ -143,10 +143,7 @@ export class PokowiChatService {
         return;
       }
 
-      await message.reply({
-        content: truncateReply(answer),
-        allowedMentions: { parse: [], repliedUser: false },
-      });
+      await this.sendAnswer(message, truncateReply(answer));
 
       this.replies += 1;
       this.lastReplyAt = Date.now();
@@ -168,6 +165,27 @@ export class PokowiChatService {
     } finally {
       this.inFlight = false;
     }
+  }
+
+  private async sendAnswer(message: Message, content: string): Promise<void> {
+    try {
+      await message.reply({
+        content,
+        allowedMentions: { parse: [], repliedUser: false },
+      });
+      return;
+    } catch (error) {
+      // The trigger message can be deleted while the model is still thinking.
+      if (!isUnknownMessageReference(error)) {
+        throw error;
+      }
+    }
+
+    if (!message.channel.isTextBased() || !('send' in message.channel)) {
+      return;
+    }
+
+    await message.channel.send({ content, allowedMentions: { parse: [] } });
   }
 
   private matchesPrefix(content: string): boolean {
@@ -192,6 +210,19 @@ export class PokowiChatService {
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function isUnknownMessageReference(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+
+  const code = (error as { code?: number }).code;
+
+  return (
+    (code === 50035 || code === 10008) &&
+    /MESSAGE_REFERENCE_UNKNOWN_MESSAGE|Unknown Message/i.test(error.message)
+  );
 }
 
 function truncateReply(value: string): string {
