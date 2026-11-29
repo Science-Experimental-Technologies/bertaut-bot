@@ -4,22 +4,28 @@ import {
   RateLimitError,
 } from './OpenAICompatibleClient';
 
+export interface ChatTier {
+  client: ChatCompletionClient;
+  model: string;
+}
+
 export class FallbackChatClient implements ChatCompletionClient {
-  constructor(
-    private readonly primary: ChatCompletionClient,
-    private readonly fallback: ChatCompletionClient,
-    private readonly fallbackModel: string,
-  ) {}
+  constructor(private readonly tiers: ChatTier[]) {}
 
   async complete(request: CompletionRequest): Promise<string> {
-    try {
-      return await this.primary.complete(request);
-    } catch (error) {
-      if (!(error instanceof RateLimitError)) {
-        throw error;
-      }
+    let lastRateLimit: RateLimitError | null = null;
 
-      return await this.fallback.complete({ ...request, model: this.fallbackModel });
+    for (const tier of this.tiers) {
+      try {
+        return await tier.client.complete({ ...request, model: tier.model });
+      } catch (error) {
+        if (!(error instanceof RateLimitError)) {
+          throw error;
+        }
+        lastRateLimit = error;
+      }
     }
+
+    throw lastRateLimit ?? new Error('FallbackChatClient has no tiers');
   }
 }

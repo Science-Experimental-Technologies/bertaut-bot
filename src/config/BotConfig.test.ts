@@ -19,6 +19,15 @@ test('opencode agent defaults to pokowi and can be overridden', () => {
   assert.equal(new BotConfig({ POKOWI_OPENCODE_AGENT: 'lain' }).pokowiOpenCodeAgent, 'lain');
 });
 
+test('opencode console fallback model is empty by default and can be set', () => {
+  assert.equal(new BotConfig({}).pokowiOpenCodeFallbackModel, '');
+  assert.equal(
+    new BotConfig({ POKOWI_OPENCODE_FALLBACK_MODEL: 'opencode/mimo-v2.6-flash-free' })
+      .pokowiOpenCodeFallbackModel,
+    'opencode/mimo-v2.6-flash-free',
+  );
+});
+
 test('fallback defaults to pollinations and can be disabled', () => {
   assert.equal(new BotConfig({}).pokowiFallbackProvider, 'pollinations');
   assert.equal(

@@ -65,12 +65,59 @@ journalctl --user -u bertaut-bot.service -n 100 --no-pager
 
 ## Penting: satu instance saja
 
-Jangan jalankan bot VPS dan bot lokal bersamaan — dua koneksi Discord = balasan dobel. Saat ini bot lokal Windows yang aktif; service VPS `inactive`.
+Jangan jalankan bot VPS dan bot lokal bersamaan — dua koneksi Discord = balasan dobel. Saat ini bot VPS yang aktif; bot lokal harus dimatikan.
 
-## Provider OpenCode
+## Provider OpenCode — rantai 3 tier
 
-Model VPS saat ini: `opencode/mimo-v2.6-flash-free` (tanpa varian — paling hemat untuk
-balasan chat harian). Butuh binary OpenCode 2.x dan **akun OpenCode yang login**.
+Setiap balasan mencoba tier berikut sampai ada yang menjawab:
+
+| Tier | Model | Butuh |
+|---|---|---|
+| 1 (utama) | `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` | credential NVIDIA |
+| 2 (opsional) | `POKOWI_OPENCODE_FALLBACK_MODEL`, mis. `opencode/mimo-v2.6-flash-free` | akun console OpenCode |
+| 3 | Pollinations `openai-fast` | jaringan saja |
+
+Tier 1 dipilih karena NVIDIA menyediakan kuota model secara resmi untuk pemegang API key.
+Tier 2 mati kalau `POKOWI_OPENCODE_FALLBACK_MODEL` kosong. Tier 3 mati kalau
+`POKOWI_FALLBACK_PROVIDER=none`.
+
+Semua tier 1–2 dijalankan lewat agent `pokowi` (tanpa tool apa pun). Perpindahan tier
+hanya terjadi pada `RateLimitError`; error lain (mis. `provider.no-route`, model salah)
+langsung dilempar dan muncul di log staff, bukan ditelan diam-diam.
+
+```env
+POKOWI_PROVIDER=opencode
+POKOWI_OPENCODE_BIN=opencode
+POKOWI_OPENCODE_AGENT=pokowi
+POKOWI_OPENCODE_PROXY=
+POKOWI_MODEL=nvidia/nvidia/nemotron-3.5-lightning-30b-a3b
+POKOWI_OPENCODE_FALLBACK_MODEL=opencode/mimo-v2.6-flash-free
+POKOWI_FALLBACK_PROVIDER=pollinations
+POKOWI_FALLBACK_MODEL=openai-fast
+```
+
+### Impor credential NVIDIA
+
+Di mesin yang sudah punya key-nya:
+
+```bash
+opencode auth export            # JANGAN dibagikan, isinya token
+```
+
+Simpan hanya entri `nvidia` ke file JSON, lalu di VPS:
+
+```bash
+opencode auth import /path/nvidia.json && rm /path/nvidia.json
+opencode auth list              # harus ada 'Nvidia'
+```
+
+File key jangan ditinggal di disk dan jangan pernah masuk repo.
+
+### Model free OpenCode (tier 2)
+
+Model free seperti `opencode/mimo-v2.6-flash-free` punya kuota **jumlah pesan per hari
+per akun**. Kalau habis, TUI dan CLI sama-sama menampilkan "You've used today's free
+messages" dan reset pada jam yang tertulis di TUI. Itu sebabnya tier 3 ada.
 
 Varian (`#low`, `#high`, ...) hanya ada di sebagian model. Model yang tidak punya varian
 akan menolak dengan `provider.no-route: Variant unavailable`. Cek dulu dengan:

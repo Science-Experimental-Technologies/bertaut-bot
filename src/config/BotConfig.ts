@@ -47,6 +47,7 @@ export class BotConfig {
   readonly pokowiOpenCodeProxy: string;
   readonly pokowiOpenCodeTimeoutMs: number;
   readonly pokowiOpenCodeAgent: string;
+  readonly pokowiOpenCodeFallbackModel: string;
   readonly pokowiFallbackProvider: 'pollinations' | 'none';
   readonly pokowiFallbackModel: string;
 
@@ -93,6 +94,7 @@ export class BotConfig {
     this.pokowiOpenCodeProxy =
       proxyRaw === undefined ? 'http://127.0.0.1:41987' : proxyRaw.trim();
     this.pokowiOpenCodeAgent = env.POKOWI_OPENCODE_AGENT?.trim() || 'pokowi';
+    this.pokowiOpenCodeFallbackModel = (env.POKOWI_OPENCODE_FALLBACK_MODEL ?? '').trim();
     this.pokowiFallbackProvider =
       (env.POKOWI_FALLBACK_PROVIDER ?? '').trim().toLowerCase() === 'none'
         ? 'none'
