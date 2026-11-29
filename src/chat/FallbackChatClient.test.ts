@@ -70,6 +70,32 @@ test('rethrows non-rate-limit errors without trying later tiers', async () => {
   assert.deepEqual(seen, ['nvidia/nvidia/nemotron-3.5-lightning-30b-a3b']);
 });
 
+test('reports which tier answered and how many were rate limited', async () => {
+  const seen: string[] = [];
+  const client = new FallbackChatClient([
+    { client: stub(new RateLimitError(429, 'limit'), seen), model: 'nvidia/x' },
+    { client: stub('ok', seen), model: 'opencode/y' },
+  ]);
+
+  await client.complete(request);
+  const stats = client.getStats();
+
+  assert.deepEqual(stats.tiers, ['nvidia/x', 'opencode/y']);
+  assert.equal(stats.lastTier, 'opencode/y');
+  assert.equal(stats.successes, 1);
+  assert.equal(stats.rateLimits, 1);
+  assert.ok(stats.lastLatencyMs !== null && stats.lastLatencyMs >= 0);
+});
+
+test('starts with no last tier and zero counters', () => {
+  const stats = new FallbackChatClient([{ client: stub('ok', []), model: 'nvidia/x' }]).getStats();
+
+  assert.equal(stats.lastTier, null);
+  assert.equal(stats.lastLatencyMs, null);
+  assert.equal(stats.successes, 0);
+  assert.equal(stats.rateLimits, 0);
+});
+
 test('throws the last RateLimitError when every tier is rate limited', async () => {
   const seen: string[] = [];
   const tiers: ChatTier[] = [

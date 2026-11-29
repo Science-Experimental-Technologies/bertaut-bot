@@ -20,6 +20,7 @@ import { VerificationPanelManager } from '../panels/VerificationPanelManager';
 import { PingCommand } from '../commands/PingCommand';
 import { InfoCommand } from '../commands/InfoCommand';
 import { ServerInfoCommand } from '../commands/ServerInfoCommand';
+import { ChatbotStatusCommand } from '../commands/ChatbotStatusCommand';
 import { TicketPanelCommand } from '../commands/TicketPanelCommand';
 import { VerificationPanelCommand } from '../commands/VerificationPanelCommand';
 import {
@@ -112,6 +113,7 @@ export class BertautBot {
       new PingCommand(),
       new InfoCommand(),
       new ServerInfoCommand(),
+      new ChatbotStatusCommand(config, this.pokowiChat),
       new TicketPanelCommand(this.ticketPanel),
       new VerificationPanelCommand(this.verificationPanel),
     );

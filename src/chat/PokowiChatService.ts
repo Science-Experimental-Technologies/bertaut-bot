@@ -2,6 +2,7 @@ import { Client, Message } from 'discord.js';
 import { BotConfig } from '../config/BotConfig';
 import { StaffLogger } from '../services/StaffLogger';
 import { ChatCompletionClient, RateLimitError } from './OpenAICompatibleClient';
+import { FallbackChatClient, TierStats } from './FallbackChatClient';
 import { buildPokowiMessages, ChatTurn } from './PokowiPrompt';
 
 const SYSTEM_PROMPT = [
@@ -16,8 +17,21 @@ const SYSTEM_PROMPT = [
 
 const DISCORD_REPLY_LIMIT = 1900;
 
+export interface PokowiChatStatus {
+  enabled: boolean;
+  inFlight: boolean;
+  lastAttemptAt: number;
+  lastReplyAt: number;
+  replies: number;
+  errors: number;
+  tier: TierStats | null;
+}
+
 export class PokowiChatService {
   private lastAttemptAt = 0;
+  private lastReplyAt = 0;
+  private replies = 0;
+  private errors = 0;
   private inFlight = false;
 
   constructor(
@@ -26,6 +40,18 @@ export class PokowiChatService {
     private readonly ai: ChatCompletionClient,
     private readonly logger: StaffLogger,
   ) {}
+
+  getStatus(): PokowiChatStatus {
+    return {
+      enabled: this.config.pokowiEnabled,
+      inFlight: this.inFlight,
+      lastAttemptAt: this.lastAttemptAt,
+      lastReplyAt: this.lastReplyAt,
+      replies: this.replies,
+      errors: this.errors,
+      tier: this.ai instanceof FallbackChatClient ? this.ai.getStats() : null,
+    };
+  }
 
   async handle(message: Message): Promise<void> {
     if (!this.config.pokowiEnabled) {
@@ -81,11 +107,15 @@ export class PokowiChatService {
         content: truncateReply(answer),
         allowedMentions: { parse: [], repliedUser: false },
       });
+
+      this.replies += 1;
+      this.lastReplyAt = Date.now();
     } catch (error) {
       if (error instanceof RateLimitError) {
         return;
       }
 
+      this.errors += 1;
       console.error('Pokowi chat failed:', error);
       await this.logger
         .log('⚠️ Pokowi error', `Gagal menjawab di <#${message.channelId}>.`, [
