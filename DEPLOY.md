@@ -160,6 +160,40 @@ POKOWI_MODEL=opencode/mimo-v2.6-flash-free
   komentar oleh dotenv.
 - `POKOWI_OPENCODE_TIMEOUT_MS` default 180000; naikkan kalau jawaban sering kepotong.
 
+## Mode chatbot: Pokowi tidak punya tool
+
+Pokowi adalah chatbot, bukan agent. Tiga lapis menjaga itu:
+
+1. **Agent `pokowi`** — `deploy/opencode/agent/pokowi.md`, dipasang oleh
+   `./setup.sh --with-opencode` ke `~/.config/opencode/agent/pokowi.md`.
+   Seluruh tool di frontmatter bernilai `false` (termasuk `"*"`, `shell`, `execute`,
+   `webfetch`, `websearch`, `browser`, `lsp`, `subagent`), dan `steps: 1` memaksa satu
+   putaran teks. Bot mengirim `opencode run --agent pokowi ...`.
+2. **MCP dimatikan per-spawn** — `OpenCodeCliClient` menyetel
+   `OPENCODE_CONFIG_CONTENT` yang men-disable `instabox` dan `open-computer-use`,
+   jadi tool MCP Instabox tidak ikut termuat.
+3. **Environment dibersihkan** — semua variabel `DISCORD_*` dan `POKOWI_*` dibuang
+   dari proses anak, sehingga `DISCORD_TOKEN` tidak pernah masuk ke OpenCode.
+
+Cek agent terdaftar:
+
+```bash
+opencode debug agents | grep -A3 '"id": "pokowi"'
+```
+
+`./setup.sh --check` akan gagal kalau file agent belum terpasang.
+
+### Fallback Pollinations
+
+Kalau OpenCode membalas rate limit (`429`/`FreeUsageLimitError`), bot otomatis
+mencoba Pollinations sekali, lalu menjawab dari sana. Error lain tidak memicu
+fallback. Atur di `.env`:
+
+```env
+POKOWI_FALLBACK_PROVIDER=pollinations   # atau none
+POKOWI_FALLBACK_MODEL=openai-fast
+```
+
 ## Larangan: rotasi egress / proxy publik
 
 Jangan memakai cara-cara berikut untuk mengejar kuota gratis OpenCode:
