@@ -99,6 +99,42 @@ unit `instabox-keepalive`.
   sendiri ±1 menit.
 - Status: `sudo sh /root/instabox-keepalive/keepalive.sh --status`
 
+## Discord MCP
+
+Harness agent punya MCP server `discord` (44 tool) untuk membaca dan mengubah server
+tanpa perlu token manual. Gunakan untuk **verifikasi**, bukan untuk chat.
+
+Guild: **BERTAUT** `1400099555391045715` (55 member).
+
+Channel penting:
+
+| Channel | ID |
+|---|---|
+| `#💬｜general` (Pokowi) | `1520347001043157062` |
+| `#✅｜verification` | `1520346994470686801` |
+| `#🎫｜support` | `1565414494627176629` |
+| `#📜｜staff-logs` | `1576140581980217354` |
+| `#📙｜rules` | `1520346970009501696` |
+| `#😂｜memes` | `1575492083035148308` |
+| `▸ bisik i` (voice) | `1520347110849908827` |
+
+Role penting: **Bertaut** `1520346967874473995` (Administrator, akses command),
+**Anggota** `1520346871787425792`, **Tamu** `1520346869681623100`,
+**Mesin** `1520346949411278979`.
+
+Tool yang sering dipakai: `list_guilds`, `list_channels`, `list_roles`, `list_members`,
+`get_member`, `get_channel_messages`, `search_messages` (hanya 100 pesan terakhir —
+Discord tidak memberi bot akses history penuh).
+
+Aturan pakai:
+
+- Default **read-only**. Jangan `send_message`, `add_reaction`, `send_dm`, atau ubah
+  role/channel kecuali user memintanya secara eksplisit.
+- Pesan yang dikirim lewat MCP terlihat oleh member sungguhan; jangan pakai untuk tes
+  iseng.
+- `▸ bisik i` `1520347110849908827` jangan disentuh.
+- Setelah deploy, verifikasi lewat MCP: command terdaftar, panel ada, channel benar.
+
 ## Aturan keras
 
 - Jangan pernah mencetak `.env`, token Discord, OAuth, atau API key.
