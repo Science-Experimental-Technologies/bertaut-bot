@@ -1,7 +1,6 @@
 ---
 description: Pokowi Discord chat - text only, no tools
 mode: primary
-steps: 1
 tools:
   "*": false
   shell: false
