@@ -2,9 +2,10 @@ name: instabox-watchdog
 
 on:
   schedule:
-    # Tiap 30 menit: cukup untuk rotasi sebelum maxRun habis, dan tetap di dalam
-    # kuota GitHub Actions repo private (2.000 menit/bulan di plan free).
-    - cron: "*/30 * * * *"
+    # Tiap 5 menit. Repo ini publik, jadi menit GitHub Actions tidak dibatasi.
+    - cron: "*/5 * * * *"
+    # Tick bulanan khusus job heartbeat (menjaga workflow tidak dinonaktifkan).
+    - cron: "0 0 1 * *"
   workflow_dispatch:
     inputs:
       force_cycle:
@@ -29,21 +30,17 @@ jobs:
         env:
           INSTABOX_API_KEY: ${{ secrets.INSTABOX_API_KEY }}
           MACHINE_ID: ${{ vars.INSTABOX_MACHINE_ID }}
-          ROTATE_BEFORE_MIN: "35"
+          ROTATE_BEFORE_MIN: "15"
           FORCE_CYCLE: ${{ inputs.force_cycle && '1' || '0' }}
         run: bash scripts/instabox-watchdog.sh
 
   heartbeat:
-    if: github.event_name == 'schedule'
+    if: github.event.schedule == '0 0 1 * *'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Jaga scheduled workflow tetap aktif
         run: |
-          if [ "$(date -u +%d)" != "01" ]; then
-            echo "bukan tanggal 1, lewati"
-            exit 0
-          fi
           date -u +%FT%TZ > .heartbeat
           git config user.name "instabox-watchdog"
           git config user.email "instabox-watchdog@users.noreply.github.com"
