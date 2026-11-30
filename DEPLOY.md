@@ -300,16 +300,19 @@ lease* lewat `https://api.instabox.sh`, jadi mesin tidak ikut tidur.
 ## Watchdog eksternal (wajib)
 
 Mesin tidak bisa membangunkan dirinya sendiri setelah suspend. Karena itu ada
-watchdog di luar mesin: **`Science-Experimental-Technologies/instabox-watchdog`**
-(repo publik, GitHub Actions, cron tiap 5 menit).
+watchdog di luar mesin, di repo ini juga: `.github/workflows/instabox-watchdog.yml`
++ `scripts/instabox-watchdog.sh` (GitHub Actions, cron tiap 30 menit).
 
 - Kalau state bukan `running` → `POST /v1/machines/<id>/resume`, fallback `/start`.
-- Kalau sisa `maxRun` ≤ 15 menit → `suspend` lalu `resume` (rotasi terkendali,
+- Kalau sisa `maxRun` ≤ 35 menit → `suspend` lalu `resume` (rotasi terkendali,
   downtime ±30 detik, tanpa kena cooldown 10 menit platform).
 - Kredensial: secret `INSTABOX_API_KEY` + variable `INSTABOX_MACHINE_ID`
   (`m_agrckhxgz4cwwgb6gnd247lcam`). Tidak ada key di dalam repo.
-- Cek: `gh run list --repo Science-Experimental-Technologies/instabox-watchdog --limit 5`
-- Paksa rotasi: `gh workflow run watchdog.yml -f force_cycle=true --repo ...`
+- Cek: `gh run list --repo Science-Experimental-Technologies/bertaut-bot --workflow instabox-watchdog.yml`
+- Paksa rotasi: `gh workflow run instabox-watchdog.yml -f force_cycle=true --repo Science-Experimental-Technologies/bertaut-bot`
+- **Kenapa 30 menit, bukan 5**: repo ini private, plan free hanya 2.000 menit
+  Actions/bulan. Satu job dibulatkan ke 1 menit, jadi cron 5 menit ≈ 8.640
+  menit/bulan (4× kuota). Cron 30 menit ≈ 1.440 menit/bulan, aman.
 - Job `heartbeat` commit tanggal 1 tiap bulan supaya GitHub tidak mematikan
   scheduled workflow setelah 60 hari tanpa aktivitas.
 

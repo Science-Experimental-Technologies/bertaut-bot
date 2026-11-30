@@ -98,9 +98,12 @@ unit `instabox-keepalive`.
 - Mesin punya batas max-run (~2 jam). **Rotasi di dalam mesin dimatikan**
   (`INSTABOX_CYCLE=0`): saat suspend proses ikut membeku, jadi rotasi internal tidak
   bisa resume dan pernah membuat mesin tidur 13 jam.
-- Pengganti: watchdog eksternal `Science-Experimental-Technologies/instabox-watchdog`
-  (GitHub Actions, cron 5 menit). Resume kalau suspended; rotasi kalau sisa maxRun
-  ≤ 15 menit. Secret `INSTABOX_API_KEY`, variable `INSTABOX_MACHINE_ID`.
+- Pengganti: watchdog eksternal di repo ini juga —
+  `.github/workflows/instabox-watchdog.yml` + `scripts/instabox-watchdog.sh`
+  (GitHub Actions, cron 30 menit). Resume kalau suspended; rotasi kalau sisa maxRun
+  ≤ 35 menit. Secret `INSTABOX_API_KEY`, variable `INSTABOX_MACHINE_ID`.
+  Cron 30 menit dipilih karena repo private (kuota 2.000 menit/bulan, job dibulatkan
+  ke 1 menit); cron 5 menit akan 4× melebihi kuota.
 - Status: `sudo sh /root/instabox-keepalive/keepalive.sh --status`
 
 ## Discord MCP
