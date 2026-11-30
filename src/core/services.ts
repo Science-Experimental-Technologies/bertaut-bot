@@ -7,7 +7,7 @@ import { OpenCodeCliClient } from '../chat/OpenCodeCliClient';
 import { ChatCompletionClient, OpenAICompatibleClient } from '../chat/OpenAICompatibleClient';
 import { PokowiChatService } from '../chat/PokowiChatService';
 import { StaffLogger } from '../services/StaffLogger';
-import { VerificationService } from '../services/VerificationService';
+import { VerificationService } from '../features/verification/verification.service';
 import { JsonRepository } from './repository';
 import { TicketRepository } from '../features/tickets/ticket.repository';
 import { TicketService } from '../features/tickets/ticket.service';
@@ -52,7 +52,7 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
     logger: staffLogger,
     views: ticketViews,
   });
-  const verificationService = new VerificationService(config, staffLogger);
+  const verificationService = new VerificationService({ config, logger: staffLogger });
 
   const openCode = new OpenCodeCliClient({
     bin: config.pokowiOpenCodeBin,
