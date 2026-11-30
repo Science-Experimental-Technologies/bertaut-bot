@@ -116,7 +116,7 @@ export class BertautBot {
     );
     this.router.register(
       new PingCommand(),
-      new InfoCommand(),
+      new InfoCommand(config, this.pokowiChat),
       new ServerInfoCommand(),
       new ChatbotStatusCommand(config, this.pokowiChat),
       new TicketPanelCommand(this.ticketPanel),

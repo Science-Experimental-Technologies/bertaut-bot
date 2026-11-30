@@ -51,6 +51,7 @@ export class BotConfig {
   readonly pokowiOpenCodeFallbackModel: string;
   readonly pokowiFallbackProvider: 'pollinations' | 'none';
   readonly pokowiFallbackModel: string;
+  readonly keepaliveUnit: string;
 
   constructor(env: NodeJS.ProcessEnv = process.env) {
     this.token = (env.DISCORD_TOKEN ?? '').trim();
@@ -102,6 +103,7 @@ export class BotConfig {
         ? 'none'
         : 'pollinations';
     this.pokowiFallbackModel = env.POKOWI_FALLBACK_MODEL?.trim() || 'openai-fast';
+    this.keepaliveUnit = env.INSTABOX_KEEPALIVE_UNIT?.trim() || 'instabox-keepalive';
     this.pokowiOpenCodeTimeoutMs = this.parseNumber(
       env.POKOWI_OPENCODE_TIMEOUT_MS,
       180_000,

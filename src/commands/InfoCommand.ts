@@ -1,33 +1,65 @@
-import { ChatInputCommandInteraction, EmbedBuilder, SlashCommandBuilder } from 'discord.js';
+import { ChatInputCommandInteraction, SlashCommandBuilder } from 'discord.js';
+import { BotConfig } from '../config/BotConfig';
+import { PokowiChatService } from '../chat/PokowiChatService';
+import {
+  buildInfoEmbed,
+  collectHostSnapshot,
+  collectKeepaliveState,
+  fetchWatchdogSnapshot,
+} from '../system/SystemStatus';
 import { BotCommand } from './BotCommand';
 import { staffOnly } from './CommandAccess';
+
+const WATCHDOG_REPO = 'Science-Experimental-Technologies/bertaut-bot';
+const WATCHDOG_WORKFLOW = 'instabox-watchdog.yml';
 
 export class InfoCommand implements BotCommand {
   readonly data = staffOnly(
     new SlashCommandBuilder()
       .setName('info')
-      .setDescription('Show bot information'),
+      .setDescription('Info lengkap bot, host VPS, keepalive, dan watchdog'),
   );
 
+  constructor(
+    private readonly config: BotConfig,
+    private readonly chat: PokowiChatService,
+  ) {}
+
   async execute(interaction: ChatInputCommandInteraction): Promise<void> {
-    const uptime = process.uptime();
-    const hours = Math.floor(uptime / 3600);
-    const minutes = Math.floor((uptime % 3600) / 60);
-    const seconds = Math.floor(uptime % 60);
-    const memory = Math.round(process.memoryUsage().heapUsed / 1024 / 1024);
+    await interaction.deferReply();
 
-    const embed = new EmbedBuilder()
-      .setColor(0x5865f2)
-      .setTitle('🤖 BERTAUT Bot')
-      .addFields(
-        { name: 'Uptime', value: `${hours}h ${minutes}m ${seconds}s`, inline: true },
-        { name: 'Memory', value: `${memory} MB`, inline: true },
-        { name: 'Node.js', value: process.version, inline: true },
-        { name: 'discord.js', value: '14.x', inline: true },
-        { name: 'Guilds', value: `${interaction.client.guilds.cache.size}`, inline: true },
-      )
-      .setTimestamp();
+    const client = interaction.client;
+    const guild = client.guilds.cache.get(this.config.guildId);
 
-    await interaction.reply({ embeds: [embed] });
+    const [host, keepalive, watchdog] = await Promise.all([
+      collectHostSnapshot().catch(() => null),
+      collectKeepaliveState(this.config.keepaliveUnit),
+      fetchWatchdogSnapshot(WATCHDOG_REPO, WATCHDOG_WORKFLOW),
+    ]);
+
+    const embed = buildInfoEmbed({
+      config: this.config,
+      bot: {
+        uptimeMs: client.uptime ?? process.uptime() * 1000,
+        memoryMb: Math.round(process.memoryUsage().heapUsed / 1024 / 1024),
+        pingMs: Math.round(client.ws.ping),
+        guilds: client.guilds.cache.size,
+        commands: client.application?.commands.cache.size ?? 0,
+      },
+      host,
+      keepalive,
+      watchdog,
+      discord: guild
+        ? {
+            members: guild.memberCount,
+            channels: guild.channels.cache.size,
+            roles: guild.roles.cache.size,
+            boosts: guild.premiumSubscriptionCount ?? 0,
+          }
+        : null,
+      chat: this.chat.getStatus(),
+    });
+
+    await interaction.editReply({ embeds: [embed] });
   }
 }
