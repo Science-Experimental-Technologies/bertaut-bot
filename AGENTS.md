@@ -95,8 +95,12 @@ lease tiap 180 s (TTL 300 s), terpasang di `/root/instabox-keepalive/` sebagai s
 unit `instabox-keepalive`.
 
 - **Jangan jalankan `instabox logout`** — mencabut key yang dipakai keepalive.
-- Mesin punya batas max-run (~2 jam); rotasi suspend→resume otomatis, bot restart
-  sendiri ±1 menit.
+- Mesin punya batas max-run (~2 jam). **Rotasi di dalam mesin dimatikan**
+  (`INSTABOX_CYCLE=0`): saat suspend proses ikut membeku, jadi rotasi internal tidak
+  bisa resume dan pernah membuat mesin tidur 13 jam.
+- Pengganti: watchdog eksternal `Science-Experimental-Technologies/instabox-watchdog`
+  (GitHub Actions, cron 5 menit). Resume kalau suspended; rotasi kalau sisa maxRun
+  ≤ 15 menit. Secret `INSTABOX_API_KEY`, variable `INSTABOX_MACHINE_ID`.
 - Status: `sudo sh /root/instabox-keepalive/keepalive.sh --status`
 
 ## Discord MCP

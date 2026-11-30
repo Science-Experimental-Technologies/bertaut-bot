@@ -293,9 +293,25 @@ lease* lewat `https://api.instabox.sh`, jadi mesin tidak ikut tidur.
   Kalau perlu login ulang, install ulang keepalive dengan key baru.
 - Cek status: `sudo sh /root/instabox-keepalive/keepalive.sh --status`
 - Uninstall: `sudo sh /root/instabox-keepalive/keepalive.sh uninstall`
-- Rotasi maintenance aktif (01:30 / 08:00 / 13:00 / 19:00 Asia/Shanghai, plus fallback
-  20 menit sebelum max-run). Saat rotasi mesin suspend lalu resume; bot ikut restart
-  sendiri karena unit `enabled` dan `Linger=yes`.
+- **Rotasi di dalam mesin dimatikan** (`INSTABOX_CYCLE=0` di `.env`). Rotasi internal
+  berbahaya: saat mesin suspend, proses ikut membeku, jadi tidak ada yang men-trigger
+  `resume`. Ini pernah membuat mesin tidur 13 jam.
+
+## Watchdog eksternal (wajib)
+
+Mesin tidak bisa membangunkan dirinya sendiri setelah suspend. Karena itu ada
+watchdog di luar mesin: **`Science-Experimental-Technologies/instabox-watchdog`**
+(repo publik, GitHub Actions, cron tiap 5 menit).
+
+- Kalau state bukan `running` → `POST /v1/machines/<id>/resume`, fallback `/start`.
+- Kalau sisa `maxRun` ≤ 15 menit → `suspend` lalu `resume` (rotasi terkendali,
+  downtime ±30 detik, tanpa kena cooldown 10 menit platform).
+- Kredensial: secret `INSTABOX_API_KEY` + variable `INSTABOX_MACHINE_ID`
+  (`m_agrckhxgz4cwwgb6gnd247lcam`). Tidak ada key di dalam repo.
+- Cek: `gh run list --repo Science-Experimental-Technologies/instabox-watchdog --limit 5`
+- Paksa rotasi: `gh workflow run watchdog.yml -f force_cycle=true --repo ...`
+- Job `heartbeat` commit tanggal 1 tiap bulan supaya GitHub tidak mematikan
+  scheduled workflow setelah 60 hari tanpa aktivitas.
 
 ## Keamanan
 
