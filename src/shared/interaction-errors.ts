@@ -5,7 +5,7 @@ export const GENERIC_ERROR_MESSAGE = '❌ Terjadi kesalahan. Coba lagi atau hubu
 
 export type ErrorReplyTarget = Pick<
   RepliableInteraction,
-  'replied' | 'deferred' | 'reply' | 'followUp'
+  'replied' | 'deferred' | 'reply' | 'followUp' | 'editReply'
 >;
 
 /**
@@ -19,7 +19,12 @@ export async function respondWithGenericError(interaction: ErrorReplyTarget): Pr
   };
 
   try {
-    if (interaction.replied || interaction.deferred) {
+    if (interaction.deferred) {
+      await interaction.editReply({ content: GENERIC_ERROR_MESSAGE });
+      return;
+    }
+
+    if (interaction.replied) {
       await interaction.followUp(payload);
       return;
     }

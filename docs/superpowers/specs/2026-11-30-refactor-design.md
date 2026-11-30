@@ -110,7 +110,7 @@ domain/service dan konvensi store Sapphire untuk pieces.
 | Kebutuhan | Pilihan |
 |---|---|
 | Framework bot | `@sapphire/framework` 5.5.1 |
-| Logger | `@sapphire/plugin-logger` |
+| Logger | Logger bawaan `@sapphire/framework` |
 | Validasi env & data | `zod` |
 | Discord API | `discord.js` 14 (tetap) |
 | Env loader | `dotenv` (tetap) |
@@ -135,7 +135,7 @@ src/
     embed.kit.ts               # EmbedKit: base/success/warning/error/panel
     components.kit.ts          # tombol & row builder
     ids.ts                     # customId: konstanta + build/parse
-    logger.ts                  # wrapper plugin-logger + redaksi field sensitif
+    logger.ts                  # level logger + redaksi field sensitif
     reply.ts                   # replyEphemeral(), updateEphemeral()
   features/
     chat/
@@ -290,7 +290,8 @@ dan format field konsisten, dan perubahan tema cukup di satu file.
 
 ### 8.10 Logging dan error
 
-- `shared/logger.ts` membungkus `@sapphire/plugin-logger`; level dari env
+- `shared/logger.ts` memetakan `LOG_LEVEL` ke logger bawaan
+  `@sapphire/framework`; level dari env
   (`LOG_LEVEL`, default `info`).
 - Log terstruktur: `logger.info({ feature, action, ... })`; tidak ada
   `console.*` di kode produksi.
@@ -321,7 +322,7 @@ dan format field konsisten, dan perubahan tema cukup di satu file.
 | 1 | Bootstrap Sapphire: `client.ts`, `index.ts`, precondition `StaffOnly`; migrasi 4 command sederhana (ping, info, serverinfo, chatbot-status) | 6 command terdaftar; `/info` identik; tidak ada command ganda |
 | 2 | Panel sebagai listener; interaction handler untuk 5 tombol; hapus `InteractionRouter` | panel tidak dobel; tombol ticket & verifikasi berfungsi |
 | 3 | Pecah `TicketService`, `VerificationService`, `PokowiChatService` ke fitur; `TicketRepository` + zod; `opencode-env.ts` (allowlist env child process); logger terstruktur | alur ticket, verifikasi, dan chat lulus uji manual; tier-1 Pokowi (OpenCode) terbukti jalan di VPS |
-| 4 | Hapus file lama (`src/core/BertautBot.ts`, `src/panels/*`, `src/ui/*`, `src/commands/CommandAccess.ts`); `verification.repository.ts` tidak pernah dibuat; update `AGENTS.md` + `DEPLOY.md` | `src` bersih, 41 test (disesuaikan) lulus, deploy sukses |
+| 4 | Hapus file lama (`src/core/BertautBot.ts`, `src/panels/*`, `src/ui/*`, `src/commands/CommandAccess.ts`); `verification.repository.ts` tidak pernah dibuat; update `AGENTS.md` + `DEPLOY.md` | `src` bersih, 95 test lulus, deploy sukses |
 
 Setiap fase = satu commit terpisah, dengan pesan `refactor(phase-N): ...`.
 Bot tetap satu instance; deploy hanya setelah gate fase hijau.

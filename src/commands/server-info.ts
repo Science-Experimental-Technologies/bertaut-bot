@@ -5,13 +5,13 @@ import { replyEphemeral } from '../shared/reply';
 
 export class ServerInfo extends Command {
   public constructor(context: Command.LoaderContext, options: Command.Options) {
-    super(context, { ...options, name: 'server-info', preconditions: ['StaffOnly'] });
+    super(context, { ...options, name: 'serverinfo', preconditions: ['StaffOnly'] });
   }
 
   public override registerApplicationCommands(registry: Command.Registry): void {
     registry.registerChatInputCommand((builder) =>
       builder
-        .setName('server-info')
+        .setName('serverinfo')
         .setDescription('Info server ini')
         .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
     );

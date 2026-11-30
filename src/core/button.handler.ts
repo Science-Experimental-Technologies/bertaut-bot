@@ -1,7 +1,7 @@
 import { InteractionHandler, InteractionHandlerTypes } from '@sapphire/framework';
 import type { ButtonInteraction } from 'discord.js';
 import type { CustomId } from '../shared/ids';
-import { handlerFor } from './registry';
+import { handlerFor } from './interaction-registry';
 
 /**
  * Satu handler per tombol. `parse` hanya meloloskan custom id milik handler ini,

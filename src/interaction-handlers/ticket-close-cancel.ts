@@ -2,7 +2,7 @@ import { InteractionHandler } from '@sapphire/framework';
 import type { ButtonInteraction } from 'discord.js';
 import { ids } from '../shared/ids';
 import { updateEphemeral } from '../shared/reply';
-import { ButtonHandler } from './button.handler';
+import { ButtonHandler } from '../core/button.handler';
 
 export function runTicketCloseCancel(interaction: ButtonInteraction): Promise<void> {
   return updateEphemeral(interaction, 'Dibatalkan.');

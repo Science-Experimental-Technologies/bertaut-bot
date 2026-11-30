@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp } from 'node:fs/promises';
+import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -11,11 +11,10 @@ const logger = { error: () => {} };
 
 async function setup() {
   const dir = await mkdtemp(path.join(tmpdir(), 'bertaut-tickets-'));
-  const repository = new TicketRepository(
-    new JsonRepository(path.join(dir, 'tickets.json'), ticketSchema, logger),
-  );
+  const file = path.join(dir, 'tickets.json');
+  const repository = new TicketRepository(new JsonRepository(file, ticketSchema, logger));
 
-  return repository;
+  return { repository, file };
 }
 
 function record(overrides: Partial<TicketRecord> = {}): TicketRecord {
@@ -29,7 +28,7 @@ function record(overrides: Partial<TicketRecord> = {}): TicketRecord {
 }
 
 test('set, get, dan delete bekerja', async () => {
-  const repository = await setup();
+  const { repository } = await setup();
 
   await repository.set('user-1', record());
   assert.deepEqual(await repository.get('user-1'), record());
@@ -39,7 +38,7 @@ test('set, get, dan delete bekerja', async () => {
 });
 
 test('findByChannel menemukan record yang benar', async () => {
-  const repository = await setup();
+  const { repository } = await setup();
 
   await repository.set('user-1', record({ channelId: 'channel-1' }));
   await repository.set('user-2', record({ channelId: 'channel-2', userId: 'user-2' }));
@@ -49,4 +48,46 @@ test('findByChannel menemukan record yang benar', async () => {
   assert.equal(found?.[0], 'user-2');
   assert.equal(found?.[1].channelId, 'channel-2');
   assert.equal(await repository.findByChannel('tidak-ada'), null);
+});
+
+test('record lama dengan openedAt ISO string tetap terbaca', async () => {
+  const { repository, file } = await setup();
+
+  await writeFile(
+    file,
+    JSON.stringify({
+      'user-1': {
+        channelId: 'channel-1',
+        userId: 'user-1',
+        username: 'anna',
+        openedAt: '2025-11-30T10:00:00.000Z',
+      },
+    }),
+  );
+
+  const found = await repository.get('user-1');
+
+  assert.equal(found?.channelId, 'channel-1');
+  assert.equal(found?.openedAt, '2025-11-30T10:00:00.000Z');
+});
+
+test('menyimpan record baru tidak menghapus record lama', async () => {
+  const { repository, file } = await setup();
+
+  await writeFile(
+    file,
+    JSON.stringify({
+      'user-1': {
+        channelId: 'channel-1',
+        userId: 'user-1',
+        username: 'anna',
+        openedAt: '2025-11-30T10:00:00.000Z',
+      },
+    }),
+  );
+
+  await repository.set('user-2', record({ channelId: 'channel-2', userId: 'user-2' }));
+
+  assert.equal((await repository.get('user-1'))?.channelId, 'channel-1');
+  assert.equal((await repository.get('user-2'))?.channelId, 'channel-2');
 });

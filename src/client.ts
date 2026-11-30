@@ -1,10 +1,19 @@
-import { container, SapphireClient, SapphireClientOptions } from '@sapphire/framework';
+import {
+  ApplicationCommandRegistries,
+  container,
+  SapphireClient,
+  SapphireClientOptions,
+} from '@sapphire/framework';
 import { Client, ClientOptions, GatewayIntentBits } from 'discord.js';
 import { BotConfig } from './config/BotConfig';
 import { createServices, Services } from './core/services';
 import { resolveLogLevel } from './shared/logger';
 
 export type BertautClientOptions = ClientOptions & SapphireClientOptions;
+
+export function defaultGuildIds(config: BotConfig): string[] {
+  return [config.guildId];
+}
 
 export function buildClientOptions(config: BotConfig): BertautClientOptions {
   return {
@@ -15,7 +24,7 @@ export function buildClientOptions(config: BotConfig): BertautClientOptions {
       GatewayIntentBits.MessageContent,
     ],
     logger: { level: resolveLogLevel(config.logLevel) },
-    loadDefaultErrorListeners: false,
+    baseUserDirectory: __dirname,
   };
 }
 
@@ -25,6 +34,7 @@ export class BertautClient extends SapphireClient {
 
   constructor(config: BotConfig) {
     super(buildClientOptions(config));
+    ApplicationCommandRegistries.setDefaultGuildIds(defaultGuildIds(config));
     this.config = config;
     this.services = createServices(config, this);
   }

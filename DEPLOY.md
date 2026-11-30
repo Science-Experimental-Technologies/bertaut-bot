@@ -51,15 +51,18 @@ Environment override: `APP_DIR`, `REPO_URL`, `BRANCH`, `NODE_VERSION`, `DISCORD_
 
 ## Deploy refactor Sapphire
 
-Stack baru: `@sapphire/framework@5.5.1`, `@sapphire/plugin-logger`, `zod`. Tidak ada
+Stack baru: `@sapphire/framework@5.5.1` (termasuk logger bawaan), `zod`. Tidak ada
 database; state tiket/panel tetap JSON di `data/` dengan format yang sama.
 
 Urutan deploy:
 
 1. `npm ci` (sudah termasuk di `setup.sh`).
 2. `npm test` dan `npm run build` — gate harus hijau.
-3. Restart service, lalu cek log: 6 slash command terdaftar dan panel tidak dobel.
-4. Smoke test: buka/tutup tiket, tombol verifikasi, Pokowi di `#💬｜general`, `/info`
+3. Restart service, lalu cek log: 6 slash command terdaftar
+   (`/ping`, `/info`, `/serverinfo`, `/chatbot-status`, `/ticket-panel`,
+   `/verification-panel`) dan panel tidak dobel.
+4. Smoke test: buka/tutup tiket, hapus satu channel tiket manual lalu pastikan record
+   ikut terhapus, tombol verifikasi, satu balasan Pokowi di `#💬｜general`, `/info`
    menampilkan 12 field.
 
 Kalau ada masalah, rollback dengan tag yang dibuat sebelum refactor:

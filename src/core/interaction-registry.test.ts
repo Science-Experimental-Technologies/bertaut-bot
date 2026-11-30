@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ids } from '../shared/ids';
-import { handlerFor } from './registry';
+import { handlerFor } from './interaction-registry';
 
 test('setiap custom id dikenal memetakan ke dirinya sendiri', () => {
   for (const id of Object.values(ids)) {

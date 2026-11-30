@@ -68,3 +68,17 @@ test('delete menghapus key dan file tidak ada menghasilkan kosong', async () => 
   assert.equal(await repo.get('1'), null);
   assert.deepEqual(await repo.getAll(), []);
 });
+
+test('save bersamaan tidak saling menimpa', async () => {
+  const { repo } = await setup();
+
+  await Promise.all([
+    repo.save('1', { id: '1', name: 'alpha' }),
+    repo.save('2', { id: '2', name: 'beta' }),
+    repo.save('3', { id: '3', name: 'gamma' }),
+  ]);
+
+  const items = await repo.getAll();
+
+  assert.deepEqual(items.map((item) => item.id).sort(), ['1', '2', '3']);
+});

@@ -27,8 +27,8 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 | `src/features/chat/clients/` | OpenCode CLI, OpenAI-compatible, fallback chain, env allowlist |
 | `src/features/system/` | embed ping, server-info, info |
 | `src/commands/` | 6 slash command Sapphire, semua `StaffOnly` |
-| `src/interaction-handlers/` | 5 tombol tiket/verifikasi |
-| `src/listeners/` | ready + error listeners |
+| `src/interaction-handlers/` | 5 tombol tiket/verifikasi (base class + registry di `src/core/`) |
+| `src/listeners/` | ready, messageCreate (Pokowi), channelDelete (tiket), denied, error |
 | `src/shared/` | theme, ids, embed/component kit, reply, staff logger, access |
 | `deploy/opencode/agent/pokowi.md` | agent OpenCode (tools semua `false`) |
 | `setup.sh` | setup/repair VPS satu perintah |
@@ -37,7 +37,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 ## Perintah
 
 ```bash
-npm test           # tsx --test "src/**/*.test.ts"  (80 test)
+npm test           # tsx --test "src/**/*.test.ts"  (95 test)
 npm run typecheck
 npm run build
 npm run lint

@@ -6,7 +6,7 @@
 
 **Architecture:** Sapphire menangani bootstrap, command store, interaction handler, precondition, dan lifecycle. Domain tetap dipisah per fitur di `src/features/`; `BertautClient` menyimpan `config` dan `services`, dan `createServices()` merakit dependency secara eksplisit tanpa container. Tampilan memakai satu theme + embed kit; env divalidasi zod sekali di `config/`.
 
-**Tech Stack:** TypeScript 5.7 (CommonJS, ES2022, strict), discord.js 14, @sapphire/framework 5.5.1, @sapphire/plugin-logger, zod, dotenv, node:test + tsx, ESLint 9 flat + typescript-eslint, Prettier.
+**Tech Stack:** TypeScript 5.7 (CommonJS, ES2022, strict), discord.js 14, @sapphire/framework 5.5.1, zod, dotenv, node:test + tsx, ESLint 9 flat + typescript-eslint, Prettier.
 
 **Spec:** `docs/superpowers/specs/2026-11-30-refactor-design.md`
 
@@ -241,7 +241,7 @@ git commit -m "refactor(phase-0): support deploying a specific ref for rollback"
 - [ ] **Step 1: Pasang dependency**
 
 ```bash
-npm i @sapphire/framework@5.5.1 @sapphire/plugin-logger
+npm i @sapphire/framework@5.5.1
 ```
 
 - [ ] **Step 2: Tulis test yang gagal**
@@ -329,7 +329,7 @@ git add src/shared/access.ts src/shared/access.test.ts src/preconditions/StaffOn
 git commit -m "refactor(phase-1): add StaffOnly precondition"
 ```
 
-### Task 7: Migrasi command `ping` dan `server-info`
+### Task 7: Migrasi command `ping` dan `serverinfo`
 
 **Files:**
 - Create: `src/commands/ping.ts`, `src/commands/server-info.ts`, `src/features/system/ping.embed.ts`, `src/features/system/server-info.embed.ts`
@@ -431,7 +431,7 @@ Expected: FAIL.
 
 - [ ] **Step 3: Implementasi**
 
-Pindahkan `PanelStateStore` apa adanya (path data tetap `data/ticket-panel.json`, `data/verification-panel.json`). `PanelManager` mempertahankan urutan: ambil guild → channel → state → fetch pesan → edit; force → hapus pesan lama (abaikan error) → send. Tangkap error fetch/send dan log; jangan crash.
+Pindahkan `PanelStateStore` apa adanya (path data tetap `data/panel.json`, `data/verification-panel.json`). `PanelManager` mempertahankan urutan: ambil guild → channel → state → fetch pesan → edit; force → hapus pesan lama (abaikan error) → send. Tangkap error fetch/send dan log; jangan crash.
 
 - [ ] **Step 4: Verifikasi**
 
@@ -601,7 +601,7 @@ git commit -m "refactor(phase-3): add validated JSON repository"
 
 **Interfaces:**
 - Consumes: `JsonRepository`, `ids`, `theme`, `embed`, `components.kit`.
-- Produces: `TicketRecord { channelId: string; userId: string; username: string; openedAt: number }`; `TicketRepository { all(); get(userId); set(userId, record); delete(userId); findByChannel(channelId) }`; `nextTicketName(existingNames: string[], username: string): string`; `TicketService` dengan `open`, `askClose`, `confirmClose`, `handleChannelDelete(channelId)`, `cleanupStale(guild)`.
+- Produces: `TicketRecord { channelId: string; userId: string; username: string; openedAt: number | string }` (string untuk data lama ISO, number untuk data baru); `TicketRepository { all(); get(userId); set(userId, record); delete(userId); findByChannel(channelId) }`; `nextTicketName(existingNames: string[], username: string): string`; `TicketService` dengan `open`, `askClose`, `confirmClose`, `handleChannelDelete(channelId)`, `cleanupStale(guild)`.
 
 - [ ] **Step 1: Tulis test yang gagal**
 
@@ -851,3 +851,24 @@ Cek: login `Pokowi#0756`, 6 command terdaftar, command dari akun tanpa role Bert
 git add -A
 git commit -m "refactor(phase-4): remove legacy modules and update docs"
 ```
+
+## Koreksi pasca-review
+
+Review whole-branch menemukan gap yang tidak tercantum di task di atas; implementasi
+final sudah mencakup koreksi berikut:
+
+- `MessageCreate` listener memanggil `PokowiService.handleMessage`; `ChannelDelete`
+  listener memanggil `TicketService.handleChannelDelete`; `ChatInputCommandDenied`
+  membalas ephemeral; listener `error` Discord mencatat error client.
+- `baseUserDirectory: __dirname` supaya `npm run dev` memindai `src`, dan
+  `ApplicationCommandRegistries.setDefaultGuildIds([guildId])` supaya command
+  terdaftar guild-scoped seperti implementasi lama.
+- Nama command dikembalikan ke `/serverinfo` (bukan `/server-info`).
+- `openedAt` menerima ISO string lama dan number baru; repository JSON menyerialkan
+  operasi baca-tulis agar save bersamaan tidak saling menimpa.
+- Error setelah `deferReply` memakai `editReply`, bukan `followUp`.
+- Helper `ButtonHandler` dan registry dipindah ke `src/core/` agar loader Sapphire
+  tidak mencoba meng-instansiasi file helper sebagai piece.
+- `@sapphire/plugin-logger` dihapus; logger bawaan `@sapphire/framework` sudah cukup.
+- Default error listener Sapphire diaktifkan; listener kustom hanya mengirim balasan.
+

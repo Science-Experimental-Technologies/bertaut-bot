@@ -1,5 +1,5 @@
 import { Listener } from '@sapphire/framework';
-import { Events, type Guild } from 'discord.js';
+import { ActivityType, Events, type Guild } from 'discord.js';
 import { currentClient } from '../client';
 import type { PanelManager } from '../core/panel.manager';
 
@@ -40,6 +40,7 @@ export class ReadyListener extends Listener {
 
   async run(): Promise<void> {
     const client = currentClient();
+    client.user?.setActivity('ngobrol di #general', { type: ActivityType.Watching });
     const guild = await client.guilds.fetch(client.config.guildId).catch(() => null);
 
     if (!guild) {

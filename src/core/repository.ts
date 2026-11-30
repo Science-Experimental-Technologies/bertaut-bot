@@ -10,6 +10,8 @@ export interface Repository<T> {
 }
 
 export class JsonRepository<T> implements Repository<T> {
+  private queue: Promise<void> = Promise.resolve();
+
   constructor(
     private readonly filePath: string,
     private readonly schema: z.ZodType<T>,
@@ -17,23 +19,42 @@ export class JsonRepository<T> implements Repository<T> {
   ) {}
 
   async getAll(): Promise<T[]> {
-    return Object.values(await this.load());
+    return this.runExclusive(async () => Object.values(await this.load()));
   }
 
   async get(id: string): Promise<T | null> {
-    return (await this.load())[id] ?? null;
+    return this.runExclusive(async () => (await this.load())[id] ?? null);
   }
 
   async save(id: string, value: T): Promise<void> {
-    const entries = await this.load();
-    entries[id] = value;
-    await writeJsonAtomic(this.filePath, entries);
+    await this.runExclusive(async () => {
+      const entries = await this.load();
+      entries[id] = value;
+      await writeJsonAtomic(this.filePath, entries);
+    });
   }
 
   async delete(id: string): Promise<void> {
-    const entries = await this.load();
-    delete entries[id];
-    await writeJsonAtomic(this.filePath, entries);
+    await this.runExclusive(async () => {
+      const entries = await this.load();
+      delete entries[id];
+      await writeJsonAtomic(this.filePath, entries);
+    });
+  }
+
+  /**
+   * Beberapa operasi ticket bisa selesai hampir bersamaan; tanpa antrean,
+   * pola read-modify-write bisa saling menimpa.
+   */
+  private runExclusive<V>(operation: () => Promise<V>): Promise<V> {
+    const result = this.queue.then(operation, operation);
+
+    this.queue = result.then(
+      () => undefined,
+      () => undefined,
+    );
+
+    return result;
   }
 
   private async load(): Promise<Record<string, T>> {

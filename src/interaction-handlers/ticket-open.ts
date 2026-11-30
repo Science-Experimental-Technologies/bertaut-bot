@@ -3,7 +3,7 @@ import type { ButtonInteraction } from 'discord.js';
 import { currentClient } from '../client';
 import type { Services } from '../core/services';
 import { ids } from '../shared/ids';
-import { ButtonHandler } from './button.handler';
+import { ButtonHandler } from '../core/button.handler';
 
 export function runTicketOpen(
   deps: Pick<Services, 'tickets'>,
