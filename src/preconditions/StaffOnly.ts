@@ -3,6 +3,12 @@ import type { ChatInputCommandInteraction } from 'discord.js';
 import { currentClient } from '../client';
 import { hasStaffRole, STAFF_DENIED_MESSAGE } from '../shared/access';
 
+declare module '@sapphire/framework' {
+  interface Preconditions {
+    StaffOnly: never;
+  }
+}
+
 export class StaffOnly extends AllFlowsPrecondition {
   public override chatInputRun(
     interaction: ChatInputCommandInteraction,
