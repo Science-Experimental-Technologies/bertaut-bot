@@ -1,6 +1,6 @@
 import { EmbedBuilder } from 'discord.js';
 import { BotConfig } from '../../config/BotConfig';
-import { TierStats } from '../../chat/FallbackChatClient';
+import { TierStats } from './clients/fallback.client';
 import { colors } from '../../shared/theme';
 
 export interface ChatbotStatusRuntime {

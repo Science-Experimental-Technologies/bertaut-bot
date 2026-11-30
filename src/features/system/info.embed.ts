@@ -4,7 +4,7 @@ import os from 'node:os';
 import { promisify } from 'node:util';
 import { EmbedBuilder } from 'discord.js';
 import { BotConfig } from '../../config/BotConfig';
-import { PokowiChatStatus } from '../../chat/PokowiChatService';
+import { PokowiChatStatus } from '../chat/pokowi.service';
 import { colors } from '../../shared/theme';
 
 const run = promisify(execFile);

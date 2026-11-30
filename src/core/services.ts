@@ -2,10 +2,11 @@ import path from 'node:path';
 import type { ILogger } from '@sapphire/framework';
 import { Client } from 'discord.js';
 import { BotConfig } from '../config/BotConfig';
-import { ChatTier, FallbackChatClient } from '../chat/FallbackChatClient';
-import { OpenCodeCliClient } from '../chat/OpenCodeCliClient';
-import { ChatCompletionClient, OpenAICompatibleClient } from '../chat/OpenAICompatibleClient';
-import { PokowiChatService } from '../chat/PokowiChatService';
+import { ChatTier, FallbackChatClient } from '../features/chat/clients/fallback.client';
+import { OpenCodeCliClient } from '../features/chat/clients/opencode-cli.client';
+import { OpenAICompatibleClient } from '../features/chat/clients/openai-compatible.client';
+import type { ChatCompletionClient } from '../features/chat/types';
+import { PokowiService } from '../features/chat/pokowi.service';
 import { StaffLogger } from '../services/StaffLogger';
 import { VerificationService } from '../features/verification/verification.service';
 import { JsonRepository } from './repository';
@@ -26,7 +27,7 @@ export interface PanelServices {
 export interface Services {
   tickets: TicketService;
   verification: VerificationService;
-  pokowi: PokowiChatService;
+  pokowi: PokowiService;
   staffLogger: StaffLogger;
   panels: PanelServices;
 }
@@ -77,7 +78,7 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
         : openCode
       : pollinations;
 
-  const pokowi = new PokowiChatService(config, client, ai, staffLogger);
+  const pokowi = new PokowiService({ config, ai, logger: staffLogger });
 
   const panelLogger = {
     error: (message: unknown) => console.error('[panel]', message),
