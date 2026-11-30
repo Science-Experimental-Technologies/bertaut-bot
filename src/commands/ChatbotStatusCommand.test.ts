@@ -25,6 +25,8 @@ const runtime: ChatbotStatusRuntime = {
 
 function config(env: NodeJS.ProcessEnv = {}): BotConfig {
   return new BotConfig({
+    DISCORD_TOKEN: 'test-token',
+    CLIENT_ID: 'test-client',
     POKOWI_PROVIDER: 'opencode',
     POKOWI_MODEL: 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b',
     POKOWI_OPENCODE_FALLBACK_MODEL: 'opencode/mimo-v2.6-flash-free',

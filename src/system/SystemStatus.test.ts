@@ -9,6 +9,8 @@ import {
 } from './SystemStatus';
 
 const config = new BotConfig({
+  DISCORD_TOKEN: 'test-token',
+  CLIENT_ID: 'test-client',
   POKOWI_PROVIDER: 'opencode',
   POKOWI_MODEL: 'nvidia/stepfun-ai/step-5-preview',
   POKOWI_OPENCODE_FALLBACK_MODEL: 'opencode/mimo-v2.6-flash-free',
