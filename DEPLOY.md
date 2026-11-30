@@ -49,6 +49,25 @@ Environment override: `APP_DIR`, `REPO_URL`, `BRANCH`, `NODE_VERSION`, `DISCORD_
 | OpenCode | `opencode` + akun login | Login sekali: `opencode auth login opencode --method device`. Credential di `~/.local/share/opencode/opencode.db`. |
 | Legacy | `ticket-bot.js*`, `test.sh`, `package.json.bak.*` | Tidak dipakai; aman dihapus. |
 
+## Deploy refactor Sapphire
+
+Stack baru: `@sapphire/framework@5.5.1`, `@sapphire/plugin-logger`, `zod`. Tidak ada
+database; state tiket/panel tetap JSON di `data/` dengan format yang sama.
+
+Urutan deploy:
+
+1. `npm ci` (sudah termasuk di `setup.sh`).
+2. `npm test` dan `npm run build` — gate harus hijau.
+3. Restart service, lalu cek log: 6 slash command terdaftar dan panel tidak dobel.
+4. Smoke test: buka/tutup tiket, tombol verifikasi, Pokowi di `#💬｜general`, `/info`
+   menampilkan 12 field.
+
+Kalau ada masalah, rollback dengan tag yang dibuat sebelum refactor:
+
+```bash
+./setup.sh --ref pre-refactor
+```
+
 ## Restore dari backup
 
 ```bash

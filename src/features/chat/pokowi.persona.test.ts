@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 
-import { POKOWI_SYSTEM_PROMPT } from './PokowiChatService';
+import { POKOWI_SYSTEM_PROMPT } from './pokowi.prompt';
 
 const agentPath = path.resolve(process.cwd(), 'deploy/opencode/agent/pokowi.md');
 

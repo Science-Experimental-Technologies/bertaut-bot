@@ -81,7 +81,16 @@ export class VerificationService {
         { name: 'Role', value: `<@&${config.verifyRoleId}>`, inline: true },
       ]);
     } catch (error) {
-      console.error('Verification failed:', error);
+      await logger
+        .log('⚠️ Verifikasi gagal', `<@${member.id}> gagal diverifikasi.`, [
+          {
+            name: 'Error',
+            value:
+              error instanceof Error ? error.message.slice(0, 1000) : String(error).slice(0, 1000),
+          },
+        ])
+        .catch(() => {});
+
       await interaction.editReply({
         content: '❌ Verifikasi gagal. Coba lagi atau buka ticket di channel support.',
       });

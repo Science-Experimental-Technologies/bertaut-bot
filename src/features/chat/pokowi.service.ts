@@ -164,7 +164,6 @@ export class PokowiService {
       }
 
       this.errors += 1;
-      console.error('Pokowi chat failed:', error);
       await logger
         .log('⚠️ Pokowi error', `Gagal menjawab di <#${message.channelId}>.`, [
           {

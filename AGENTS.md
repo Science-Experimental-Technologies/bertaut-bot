@@ -17,16 +17,19 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 
 | Path | Isi |
 |---|---|
-| `src/index.ts` | entrypoint, load config, start bot |
-| `src/core/BertautBot.ts` | wiring semua service + registrasi command |
-| `src/core/InteractionRouter.ts` | routing slash command + guard role |
-| `src/chat/PokowiChatService.ts` | handler chat, typing indicator, `POKOWI_SYSTEM_PROMPT` |
-| `src/chat/PokowiPrompt.ts` | susun `[system, ...history, trigger]`, clamp panjang |
-| `src/chat/FallbackChatClient.ts` | rantai tier + statistik (`getStats`) |
-| `src/chat/OpenCodeCliClient.ts` | spawn `opencode run --format json --agent pokowi` |
-| `src/chat/OpenAICompatibleClient.ts` | HTTP OpenAI-compatible (Pollinations) |
-| `src/commands/` | 6 slash command; semua dibungkus `staffOnly()` |
-| `src/commands/CommandAccess.ts` | guard role Bertaut + `default_member_permissions` |
+| `src/index.ts` | entrypoint: dotenv, config, login, graceful shutdown |
+| `src/client.ts` | `BertautClient` (Sapphire) + `currentClient()` |
+| `src/core/services.ts` | composition root: repo, service, panel, chat client |
+| `src/core/panel.manager.ts` | abstract panel `ensure()` (edit/send/force) |
+| `src/features/tickets/` | service, repo zod, views, panel manager |
+| `src/features/verification/` | service, views, panel manager |
+| `src/features/chat/` | Pokowi service, prompt/persona, logic, status embed |
+| `src/features/chat/clients/` | OpenCode CLI, OpenAI-compatible, fallback chain, env allowlist |
+| `src/features/system/` | embed ping, server-info, info |
+| `src/commands/` | 6 slash command Sapphire, semua `StaffOnly` |
+| `src/interaction-handlers/` | 5 tombol tiket/verifikasi |
+| `src/listeners/` | ready + error listeners |
+| `src/shared/` | theme, ids, embed/component kit, reply, staff logger, access |
 | `deploy/opencode/agent/pokowi.md` | agent OpenCode (tools semua `false`) |
 | `setup.sh` | setup/repair VPS satu perintah |
 | `DEPLOY.md` | panduan deploy, riwayat uji, catatan keamanan |
@@ -34,11 +37,23 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 ## Perintah
 
 ```bash
-npm test           # tsx --test "src/**/*.test.ts"  (41 test)
+npm test           # tsx --test "src/**/*.test.ts"  (80 test)
 npm run typecheck
 npm run build
+npm run lint
+npm run format:check
 npm run dev        # tsx src/index.ts
 ```
+
+## Config dan env
+
+- `src/config/schema.ts` satu-satunya pembaca `process.env`: zod, gagal cepat dengan
+  daftar nama variabel, tidak pernah mencetak nilai.
+- Child OpenCode hanya menerima allowlist dari
+  `src/features/chat/clients/opencode-env.ts`, bukan seluruh env; token Discord dan
+  API key tidak ikut ke proses anak.
+- Tidak ada `console.*` di `src/` (aturan lint `no-console: error`); log lewat
+  `container.logger` atau `StaffLogger`.
 
 `setup.sh` di VPS: `--check` (read-only), `--no-start`, `--force`, `--with-opencode`,
 `--with-keepalive`.
@@ -62,10 +77,10 @@ Aturan yang sudah diukur, jangan diubah tanpa mengukur ulang:
 
 ## Persona Pokowi
 
-Sumber kebenaran: `POKOWI_SYSTEM_PROMPT` di `src/chat/PokowiChatService.ts` **dan**
+Sumber kebenaran: `POKOWI_SYSTEM_PROMPT` di `src/features/chat/pokowi.prompt.ts` **dan**
 `deploy/opencode/agent/pokowi.md` (agent menambahkan frontmatter). Isi persona harus
-sama di keduanya; test `src/chat/PokowiPersona.test.ts` menjaga marker suara dan
-frontmatter, bukan kesamaan byte-per-byte.
+sama di keduanya; test `src/features/chat/pokowi.persona.test.ts` menjaga marker suara
+dan frontmatter, bukan kesamaan byte-per-byte.
 
 Inti gaya: 1-2 kalimat, huruf kecil, tanpa titik akhir, tanpa markdown, pakai gw/lu,
 maks 1 slang per kalimat, maks 2 emoji, hindari 😂/🤣. Bahasa ikut bahasa user.

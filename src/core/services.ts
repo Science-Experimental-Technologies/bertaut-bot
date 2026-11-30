@@ -7,7 +7,7 @@ import { OpenCodeCliClient } from '../features/chat/clients/opencode-cli.client'
 import { OpenAICompatibleClient } from '../features/chat/clients/openai-compatible.client';
 import type { ChatCompletionClient } from '../features/chat/types';
 import { PokowiService } from '../features/chat/pokowi.service';
-import { StaffLogger } from '../services/StaffLogger';
+import { StaffLogger } from '../shared/staff-logger';
 import { VerificationService } from '../features/verification/verification.service';
 import { JsonRepository } from './repository';
 import { TicketRepository } from '../features/tickets/ticket.repository';
@@ -44,7 +44,7 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
   );
   const tickets = new TicketRepository(ticketStore);
 
-  const staffLogger = new StaffLogger(client, config.logChannelId);
+  const staffLogger = new StaffLogger(client, config.logChannelId, client.logger);
   const ticketViews = new TicketViews();
 
   const ticketsService = new TicketService({
@@ -80,22 +80,18 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
 
   const pokowi = new PokowiService({ config, ai, logger: staffLogger });
 
-  const panelLogger = {
-    error: (message: unknown) => console.error('[panel]', message),
-  };
-
   const ticketPanel = new TicketPanelManager(
     client,
     { name: 'ticket', guildId: config.guildId, channelId: config.ticketPanelChannelId },
     new PanelStateStore(path.join(config.dataDir, 'panel.json')),
-    panelLogger,
+    client.logger,
     ticketViews,
   );
   const verificationPanel = new VerificationPanelManager(
     client,
     { name: 'verification', guildId: config.guildId, channelId: config.verifyChannelId },
     new PanelStateStore(path.join(config.dataDir, 'verification-panel.json')),
-    panelLogger,
+    client.logger,
     new VerificationViews(config.ticketPanelChannelId),
   );
 

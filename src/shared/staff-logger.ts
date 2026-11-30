@@ -1,9 +1,11 @@
-import { APIEmbedField, Client, EmbedBuilder } from 'discord.js';
+import type { ILogger } from '@sapphire/framework';
+import { type APIEmbedField, type Client, EmbedBuilder } from 'discord.js';
 
 export class StaffLogger {
   constructor(
     private readonly client: Client,
     private readonly channelId: string,
+    private readonly logger: Pick<ILogger, 'error'>,
   ) {}
 
   async log(title: string, description: string, fields: APIEmbedField[] = []): Promise<void> {
@@ -26,7 +28,7 @@ export class StaffLogger {
 
       await channel.send({ embeds: [embed] });
     } catch (error) {
-      console.error('Failed to write staff log:', error);
+      this.logger.error('Failed to write staff log', error);
     }
   }
 }

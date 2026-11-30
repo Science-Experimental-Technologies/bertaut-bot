@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { OpenCodeCliClient } from './OpenCodeCliClient';
-import { RateLimitError } from './OpenAICompatibleClient';
+import { OpenCodeCliClient } from './opencode-cli.client';
+import { RateLimitError } from '../types';
 
 const fixture = path.join(__dirname, 'test-fixtures', 'fake-opencode.cjs');
 
