@@ -12,6 +12,10 @@ export default tseslint.config(
     rules: {
       'no-undef': 'off',
       'no-console': 'warn',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
+      ],
     },
   },
   {
