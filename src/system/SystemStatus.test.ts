@@ -48,7 +48,13 @@ function input(overrides: Partial<InfoEmbedInput> = {}): InfoEmbedInput {
       lastReplyAt: 0,
       replies: 3,
       errors: 0,
-      tier: { tiers: 3, lastTier: 'nvidia/stepfun-ai/step-5-preview', lastLatencyMs: 4200, successes: 3, rateLimits: 1 },
+      tier: {
+        tiers: 3,
+        lastTier: 'nvidia/stepfun-ai/step-5-preview',
+        lastLatencyMs: 4200,
+        successes: 3,
+        rateLimits: 1,
+      },
     },
     ...overrides,
   };
@@ -109,11 +115,18 @@ test('fetchWatchdogSnapshot mengambil run terakhir', async () => {
   assert.equal(snapshot?.status, 'completed');
   assert.equal(snapshot?.conclusion, 'success');
   assert.equal(snapshot?.updatedAt, Date.parse('2026-11-30T06:12:10Z'));
-  assert.match(calls[0] ?? '', /api\.github\.com\/repos\/owner\/repo\/actions\/workflows\/watch\.yml\/runs/);
+  assert.match(
+    calls[0] ?? '',
+    /api\.github\.com\/repos\/owner\/repo\/actions\/workflows\/watch\.yml\/runs/,
+  );
 });
 
 test('fetchWatchdogSnapshot mengembalikan null saat request gagal', async () => {
-  const failing = (async () => ({ ok: false, status: 500, json: async () => ({}) })) as unknown as typeof fetch;
+  const failing = (async () => ({
+    ok: false,
+    status: 500,
+    json: async () => ({}),
+  })) as unknown as typeof fetch;
   const snapshot = await fetchWatchdogSnapshot('owner/repo', 'watch.yml', failing);
 
   assert.equal(snapshot, null);

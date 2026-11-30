@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ApplicationCommandPermissionType, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
+import {
+  ApplicationCommandPermissionType,
+  PermissionFlagsBits,
+  SlashCommandBuilder,
+} from 'discord.js';
 import { buildCommandPermissions, hasCommandRole, staffOnly } from './CommandAccess';
 
 const BERTAUT_ROLE_ID = '1520346967874473995';

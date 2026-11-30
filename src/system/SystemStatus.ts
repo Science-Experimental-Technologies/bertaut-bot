@@ -259,9 +259,7 @@ export function buildInfoEmbed(input: InfoEmbedInput, now = Date.now()): EmbedBu
 }
 
 function systemctlIsActive(unit: string): Promise<string> {
-  return run('systemctl', ['is-active', unit], { timeout: 3_000 }).then(
-    (result) => result.stdout,
-  );
+  return run('systemctl', ['is-active', unit], { timeout: 3_000 }).then((result) => result.stdout);
 }
 
 function modelChain(config: BotConfig): string[] {

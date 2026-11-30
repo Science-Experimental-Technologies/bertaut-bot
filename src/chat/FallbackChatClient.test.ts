@@ -34,20 +34,32 @@ test('uses the first tier when it succeeds', async () => {
 test('moves to the next tier on RateLimitError', async () => {
   const seen: string[] = [];
   const tiers: ChatTier[] = [
-    { client: stub(new RateLimitError(429, 'limit'), seen), model: 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b' },
+    {
+      client: stub(new RateLimitError(429, 'limit'), seen),
+      model: 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b',
+    },
     { client: stub('console', seen), model: 'opencode/mimo-v2.6-flash-free' },
     { client: stub('pollinations', seen), model: 'openai-fast' },
   ];
 
   assert.equal(await new FallbackChatClient(tiers).complete(request), 'console');
-  assert.deepEqual(seen, ['nvidia/nvidia/nemotron-3.5-lightning-30b-a3b', 'opencode/mimo-v2.6-flash-free']);
+  assert.deepEqual(seen, [
+    'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b',
+    'opencode/mimo-v2.6-flash-free',
+  ]);
 });
 
 test('walks the whole chain when every tier is rate limited', async () => {
   const seen: string[] = [];
   const tiers: ChatTier[] = [
-    { client: stub(new RateLimitError(429, 'limit'), seen), model: 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b' },
-    { client: stub(new RateLimitError(429, 'limit'), seen), model: 'opencode/mimo-v2.6-flash-free' },
+    {
+      client: stub(new RateLimitError(429, 'limit'), seen),
+      model: 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b',
+    },
+    {
+      client: stub(new RateLimitError(429, 'limit'), seen),
+      model: 'opencode/mimo-v2.6-flash-free',
+    },
     { client: stub('pollinations', seen), model: 'openai-fast' },
   ];
 
@@ -62,7 +74,10 @@ test('walks the whole chain when every tier is rate limited', async () => {
 test('rethrows non-rate-limit errors without trying later tiers', async () => {
   const seen: string[] = [];
   const tiers: ChatTier[] = [
-    { client: stub(new Error('boom'), seen), model: 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b' },
+    {
+      client: stub(new Error('boom'), seen),
+      model: 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b',
+    },
     { client: stub('cadangan', seen), model: 'openai-fast' },
   ];
 
@@ -99,7 +114,10 @@ test('starts with no last tier and zero counters', () => {
 test('throws the last RateLimitError when every tier is rate limited', async () => {
   const seen: string[] = [];
   const tiers: ChatTier[] = [
-    { client: stub(new RateLimitError(429, 'satu'), seen), model: 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b' },
+    {
+      client: stub(new RateLimitError(429, 'satu'), seen),
+      model: 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b',
+    },
     { client: stub(new RateLimitError(429, 'dua'), seen), model: 'openai-fast' },
   ];
 

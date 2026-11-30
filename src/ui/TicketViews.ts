@@ -77,7 +77,9 @@ export class TicketViews {
     return new EmbedBuilder()
       .setColor(0xfee75c)
       .setTitle('🔒 Tutup ticket?')
-      .setDescription('Channel ini akan dihapus setelah ticket ditutup. Tindakan ini tidak bisa dibatalkan.');
+      .setDescription(
+        'Channel ini akan dihapus setelah ticket ditutup. Tindakan ini tidak bisa dibatalkan.',
+      );
   }
 
   closeRow(): ActionRowBuilder<ButtonBuilder> {

@@ -62,7 +62,11 @@ test('reports the tier that answered last and the rate-limit count', () => {
 
 test('marks the chatbot as inactive when disabled', () => {
   const text = fieldValues(
-    buildChatbotStatusEmbed(config({ POKOWI_ENABLED: '0' }), { ...runtime, enabled: false }, 1_700_000_010_000),
+    buildChatbotStatusEmbed(
+      config({ POKOWI_ENABLED: '0' }),
+      { ...runtime, enabled: false },
+      1_700_000_010_000,
+    ),
   );
 
   assert.match(text, /Nonaktif/);
@@ -71,7 +75,11 @@ test('marks the chatbot as inactive when disabled', () => {
 test('shows pollinations when no opencode tier is configured', () => {
   const pollinationsRuntime: ChatbotStatusRuntime = { ...runtime, tier: null };
   const text = fieldValues(
-    buildChatbotStatusEmbed(config({ POKOWI_PROVIDER: 'pollinations' }), pollinationsRuntime, 1_700_000_010_000),
+    buildChatbotStatusEmbed(
+      config({ POKOWI_PROVIDER: 'pollinations' }),
+      pollinationsRuntime,
+      1_700_000_010_000,
+    ),
   );
 
   assert.match(text, /pollinations/);

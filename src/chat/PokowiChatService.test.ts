@@ -93,9 +93,7 @@ test('falls back to a plain send when the replied message no longer exists', asy
     logger,
   );
 
-  await service.handle(
-    makeMessage({ replyError: unknownReferenceError(), sent, replied }),
-  );
+  await service.handle(makeMessage({ replyError: unknownReferenceError(), sent, replied }));
 
   assert.equal(replied.length, 0);
   assert.equal(sent.length, 1);
@@ -123,10 +121,9 @@ test('keeps the typing indicator alive until the answer is sent', async (t) => {
     logger,
   );
   const message = makeMessage({ sent, replied });
-  (message.channel as unknown as { sendTyping: () => Promise<void> }).sendTyping =
-    async () => {
-      typingCalls += 1;
-    };
+  (message.channel as unknown as { sendTyping: () => Promise<void> }).sendTyping = async () => {
+    typingCalls += 1;
+  };
 
   const running = service.handle(message);
 

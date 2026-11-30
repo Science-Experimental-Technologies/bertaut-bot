@@ -1,11 +1,4 @@
-import {
-  ActionRowBuilder,
-  ButtonBuilder,
-  Client,
-  EmbedBuilder,
-  Guild,
-  Message,
-} from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, Client, EmbedBuilder, Guild, Message } from 'discord.js';
 import { PanelStateStore } from '../storage/PanelStateStore';
 
 export interface PanelPayload {

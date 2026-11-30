@@ -12,10 +12,7 @@ const DEFAULT_STAFF_ROLE_IDS = [
   '1520346951743180881',
 ];
 
-const DEFAULT_STAFF_PING_ROLE_IDS = [
-  '1520346967874473995',
-  '1520346966125711390',
-];
+const DEFAULT_STAFF_PING_ROLE_IDS = ['1520346967874473995', '1520346966125711390'];
 
 export class BotConfig {
   readonly token: string;
@@ -65,7 +62,10 @@ export class BotConfig {
     this.tamuRoleId = env.TAMU_ROLE_ID?.trim() || '1520346869681623100';
     this.generalChannelId = env.GENERAL_CHANNEL_ID?.trim() || '1520347001043157062';
     this.staffRoleIds = this.parseIdList(env.TICKET_STAFF_ROLE_IDS, DEFAULT_STAFF_ROLE_IDS);
-    this.staffPingRoleIds = this.parseIdList(env.TICKET_STAFF_PING_ROLE_IDS, DEFAULT_STAFF_PING_ROLE_IDS);
+    this.staffPingRoleIds = this.parseIdList(
+      env.TICKET_STAFF_PING_ROLE_IDS,
+      DEFAULT_STAFF_PING_ROLE_IDS,
+    );
     this.commandRoleId = env.COMMAND_ROLE_ID?.trim() || '1520346967874473995';
     this.dataDir = path.resolve(process.cwd(), env.DATA_DIR?.trim() || 'data');
     this.pokowiEnabled = this.parseBoolean(env.POKOWI_ENABLED, true);
@@ -85,17 +85,13 @@ export class BotConfig {
       1_000,
       200_000,
     );
-    this.pokowiApiUrl =
-      env.POKOWI_API_URL?.trim() || 'https://text.pollinations.ai/openai';
+    this.pokowiApiUrl = env.POKOWI_API_URL?.trim() || 'https://text.pollinations.ai/openai';
     this.pokowiApiKey = (env.POKOWI_API_KEY ?? '').trim();
     this.pokowiProvider =
-      (env.POKOWI_PROVIDER ?? '').trim().toLowerCase() === 'opencode'
-        ? 'opencode'
-        : 'pollinations';
+      (env.POKOWI_PROVIDER ?? '').trim().toLowerCase() === 'opencode' ? 'opencode' : 'pollinations';
     this.pokowiOpenCodeBin = env.POKOWI_OPENCODE_BIN?.trim() || 'opencode';
     const proxyRaw = env.POKOWI_OPENCODE_PROXY;
-    this.pokowiOpenCodeProxy =
-      proxyRaw === undefined ? 'http://127.0.0.1:41987' : proxyRaw.trim();
+    this.pokowiOpenCodeProxy = proxyRaw === undefined ? 'http://127.0.0.1:41987' : proxyRaw.trim();
     this.pokowiOpenCodeAgent = env.POKOWI_OPENCODE_AGENT?.trim() || 'pokowi';
     this.pokowiOpenCodeFallbackModel = (env.POKOWI_OPENCODE_FALLBACK_MODEL ?? '').trim();
     this.pokowiFallbackProvider =

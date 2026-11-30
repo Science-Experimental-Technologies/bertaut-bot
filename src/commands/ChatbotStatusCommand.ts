@@ -1,4 +1,9 @@
-import { ChatInputCommandInteraction, EmbedBuilder, MessageFlags, SlashCommandBuilder } from 'discord.js';
+import {
+  ChatInputCommandInteraction,
+  EmbedBuilder,
+  MessageFlags,
+  SlashCommandBuilder,
+} from 'discord.js';
 import { BotConfig } from '../config/BotConfig';
 import { TierStats } from '../chat/FallbackChatClient';
 import { PokowiChatService } from '../chat/PokowiChatService';
@@ -63,7 +68,11 @@ export function buildChatbotStatusEmbed(
     .addFields(
       { name: 'Status', value: status, inline: true },
       { name: 'Provider', value: config.pokowiProvider, inline: true },
-      { name: 'Cooldown', value: `${Math.round(config.pokowiCooldownMs / 1000)} detik`, inline: true },
+      {
+        name: 'Cooldown',
+        value: `${Math.round(config.pokowiCooldownMs / 1000)} detik`,
+        inline: true,
+      },
       {
         name: 'Rantai model',
         value: chain.map((model, index) => `\`${index + 1}.\` ${model}`).join('\n') || '—',
@@ -95,13 +104,14 @@ export function buildChatbotStatusEmbed(
       },
       {
         name: 'Runtime',
-        value: [
-          runtime.uptimeMs !== undefined ? `uptime ${formatDuration(runtime.uptimeMs)}` : null,
-          runtime.memoryMb !== undefined ? `memori ${runtime.memoryMb} MB` : null,
-          runtime.pingMs !== undefined ? `ws ${runtime.pingMs} ms` : null,
-        ]
-          .filter(Boolean)
-          .join(' · ') || '—',
+        value:
+          [
+            runtime.uptimeMs !== undefined ? `uptime ${formatDuration(runtime.uptimeMs)}` : null,
+            runtime.memoryMb !== undefined ? `memori ${runtime.memoryMb} MB` : null,
+            runtime.pingMs !== undefined ? `ws ${runtime.pingMs} ms` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ') || '—',
         inline: true,
       },
     )

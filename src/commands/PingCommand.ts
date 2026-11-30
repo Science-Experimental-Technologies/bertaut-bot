@@ -4,9 +4,7 @@ import { staffOnly } from './CommandAccess';
 
 export class PingCommand implements BotCommand {
   readonly data = staffOnly(
-    new SlashCommandBuilder()
-      .setName('ping')
-      .setDescription('Check bot latency'),
+    new SlashCommandBuilder().setName('ping').setDescription('Check bot latency'),
   );
 
   async execute(interaction: ChatInputCommandInteraction): Promise<void> {

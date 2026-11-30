@@ -153,9 +153,7 @@ export class OpenCodeCliClient {
       child.on('error', (error) => {
         finish(() => {
           this.pruneSessions(sessionIds, env);
-          reject(
-            new Error(`Gagal menjalankan OpenCode (${this.options.bin}): ${error.message}`),
-          );
+          reject(new Error(`Gagal menjalankan OpenCode (${this.options.bin}): ${error.message}`));
         });
       });
 
@@ -183,11 +181,7 @@ export class OpenCodeCliClient {
           }
 
           if (code !== 0) {
-            reject(
-              new Error(
-                `OpenCode exit ${code}: ${(stderr || 'tanpa output').slice(0, 500)}`,
-              ),
-            );
+            reject(new Error(`OpenCode exit ${code}: ${(stderr || 'tanpa output').slice(0, 500)}`));
             return;
           }
 

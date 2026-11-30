@@ -1,10 +1,5 @@
 import path from 'node:path';
-import {
-  ActivityType,
-  Client,
-  Events,
-  GatewayIntentBits,
-} from 'discord.js';
+import { ActivityType, Client, Events, GatewayIntentBits } from 'discord.js';
 import { BotConfig } from '../config/BotConfig';
 import { InteractionRouter } from './InteractionRouter';
 import { JsonStore } from '../storage/JsonStore';
@@ -23,10 +18,7 @@ import { ServerInfoCommand } from '../commands/ServerInfoCommand';
 import { ChatbotStatusCommand } from '../commands/ChatbotStatusCommand';
 import { TicketPanelCommand } from '../commands/TicketPanelCommand';
 import { VerificationPanelCommand } from '../commands/VerificationPanelCommand';
-import {
-  ChatCompletionClient,
-  OpenAICompatibleClient,
-} from '../chat/OpenAICompatibleClient';
+import { ChatCompletionClient, OpenAICompatibleClient } from '../chat/OpenAICompatibleClient';
 import { OpenCodeCliClient } from '../chat/OpenCodeCliClient';
 import { ChatTier, FallbackChatClient } from '../chat/FallbackChatClient';
 import { PokowiChatService } from '../chat/PokowiChatService';
@@ -75,9 +67,7 @@ export class BertautBot {
     });
     const pollinations = new OpenAICompatibleClient(config.pokowiApiUrl, config.pokowiApiKey);
 
-    const tiers: ChatTier[] = [
-      { client: openCode, model: config.pokowiModel },
-    ];
+    const tiers: ChatTier[] = [{ client: openCode, model: config.pokowiModel }];
     if (config.pokowiOpenCodeFallbackModel) {
       tiers.push({ client: openCode, model: config.pokowiOpenCodeFallbackModel });
     }

@@ -9,9 +9,7 @@ import { staffOnly } from './CommandAccess';
 
 export class ServerInfoCommand implements BotCommand {
   readonly data = staffOnly(
-    new SlashCommandBuilder()
-      .setName('serverinfo')
-      .setDescription('Show server information'),
+    new SlashCommandBuilder().setName('serverinfo').setDescription('Show server information'),
   );
 
   async execute(interaction: ChatInputCommandInteraction): Promise<void> {
@@ -34,7 +32,11 @@ export class ServerInfoCommand implements BotCommand {
         { name: 'Members', value: `${guild.memberCount}`, inline: true },
         { name: 'Roles', value: `${guild.roles.cache.size}`, inline: true },
         { name: 'Channels', value: `${guild.channels.cache.size}`, inline: true },
-        { name: 'Created', value: `<t:${Math.floor(guild.createdTimestamp / 1000)}:F>`, inline: true },
+        {
+          name: 'Created',
+          value: `<t:${Math.floor(guild.createdTimestamp / 1000)}:F>`,
+          inline: true,
+        },
       )
       .setTimestamp();
 

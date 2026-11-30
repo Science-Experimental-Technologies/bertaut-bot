@@ -30,16 +30,10 @@ test('opencode console fallback model is empty by default and can be set', () =>
 
 test('fallback defaults to pollinations and can be disabled', () => {
   assert.equal(new BotConfig({}).pokowiFallbackProvider, 'pollinations');
-  assert.equal(
-    new BotConfig({ POKOWI_FALLBACK_PROVIDER: 'none' }).pokowiFallbackProvider,
-    'none',
-  );
+  assert.equal(new BotConfig({ POKOWI_FALLBACK_PROVIDER: 'none' }).pokowiFallbackProvider, 'none');
 });
 
 test('fallback model defaults to openai-fast and can be overridden', () => {
   assert.equal(new BotConfig({}).pokowiFallbackModel, 'openai-fast');
-  assert.equal(
-    new BotConfig({ POKOWI_FALLBACK_MODEL: 'openai' }).pokowiFallbackModel,
-    'openai',
-  );
+  assert.equal(new BotConfig({ POKOWI_FALLBACK_MODEL: 'openai' }).pokowiFallbackModel, 'openai');
 });

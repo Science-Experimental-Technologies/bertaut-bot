@@ -1,4 +1,8 @@
-import { ApplicationCommandPermissionType, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
+import {
+  ApplicationCommandPermissionType,
+  PermissionFlagsBits,
+  SlashCommandBuilder,
+} from 'discord.js';
 
 export const COMMAND_ROLE_NAME = 'Bertaut';
 

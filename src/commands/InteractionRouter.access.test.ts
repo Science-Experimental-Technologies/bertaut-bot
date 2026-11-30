@@ -9,11 +9,7 @@ import type { BotCommand } from './BotCommand';
 const BERTAUT_ROLE_ID = '1520346967874473995';
 
 function makeRouter(): InteractionRouter {
-  return new InteractionRouter(
-    {} as TicketService,
-    {} as VerificationService,
-    BERTAUT_ROLE_ID,
-  );
+  return new InteractionRouter({} as TicketService, {} as VerificationService, BERTAUT_ROLE_ID);
 }
 
 function makeInteraction(roleIds: string[]) {
@@ -48,9 +44,11 @@ function makeCommand(onExecute: () => void): BotCommand {
 test('refuses a slash command from a member without the Bertaut role', async () => {
   let executed = 0;
   const router = makeRouter();
-  router.register(makeCommand(() => {
-    executed += 1;
-  }));
+  router.register(
+    makeCommand(() => {
+      executed += 1;
+    }),
+  );
   const { interaction, replies } = makeInteraction([]);
 
   await router.handle(interaction);
@@ -63,9 +61,11 @@ test('refuses a slash command from a member without the Bertaut role', async () 
 test('runs a slash command for a member with the Bertaut role', async () => {
   let executed = 0;
   const router = makeRouter();
-  router.register(makeCommand(() => {
-    executed += 1;
-  }));
+  router.register(
+    makeCommand(() => {
+      executed += 1;
+    }),
+  );
   const { interaction, replies } = makeInteraction([BERTAUT_ROLE_ID]);
 
   await router.handle(interaction);

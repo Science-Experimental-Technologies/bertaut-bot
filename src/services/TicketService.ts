@@ -38,7 +38,9 @@ export class TicketService {
       const existingChannel = await guild.channels.fetch(existing.channelId).catch(() => null);
 
       if (existingChannel) {
-        await interaction.editReply({ content: `🎫 Kamu sudah punya ticket: <#${existing.channelId}>` });
+        await interaction.editReply({
+          content: `🎫 Kamu sudah punya ticket: <#${existing.channelId}>`,
+        });
         return;
       }
 
@@ -122,14 +124,10 @@ export class TicketService {
 
     await interaction.editReply({ content: `✅ Ticket dibuat: <#${channel.id}>` });
 
-    await this.logger.log(
-      '🎫 Ticket baru',
-      `<@${userId}> membuka ticket <#${channel.id}>.`,
-      [
-        { name: 'Member', value: member.user.tag, inline: true },
-        { name: 'Channel', value: `<#${channel.id}>`, inline: true },
-      ],
-    );
+    await this.logger.log('🎫 Ticket baru', `<@${userId}> membuka ticket <#${channel.id}>.`, [
+      { name: 'Member', value: member.user.tag, inline: true },
+      { name: 'Channel', value: `<#${channel.id}>`, inline: true },
+    ]);
   }
 
   async askClose(interaction: ButtonInteraction): Promise<void> {
@@ -263,7 +261,11 @@ export class TicketService {
   }
 
   private nextTicketName(guild: Guild, username: string): string {
-    const sanitized = username.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20) || 'user';
+    const sanitized =
+      username
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, '')
+        .slice(0, 20) || 'user';
     const base = `ticket-${sanitized}`;
     let name = base;
     let suffix = 2;

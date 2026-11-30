@@ -53,9 +53,7 @@ process.stdin.on('end', () => {
     return;
   }
 
-  process.stdout.write(
-    `${JSON.stringify({ type: 'step_start', sessionID: 'ses_fake123' })}\n`,
-  );
+  process.stdout.write(`${JSON.stringify({ type: 'step_start', sessionID: 'ses_fake123' })}\n`);
 
   if (mode === 'ok') {
     process.stdout.write(
@@ -65,8 +63,6 @@ process.stdin.on('end', () => {
         part: { type: 'text', text: 'Halo dari fake' },
       })}\n`,
     );
-    process.stdout.write(
-      `${JSON.stringify({ type: 'step_finish', sessionID: 'ses_fake123' })}\n`,
-    );
+    process.stdout.write(`${JSON.stringify({ type: 'step_finish', sessionID: 'ses_fake123' })}\n`);
   }
 });

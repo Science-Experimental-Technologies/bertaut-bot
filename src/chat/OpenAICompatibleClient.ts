@@ -76,8 +76,7 @@ export class OpenAICompatibleClient implements ChatCompletionClient {
 
       if (!response.ok) {
         throw new Error(
-          data?.error?.message ||
-            `Provider returned HTTP ${response.status}: ${raw.slice(0, 300)}`,
+          data?.error?.message || `Provider returned HTTP ${response.status}: ${raw.slice(0, 300)}`,
         );
       }
 
@@ -93,7 +92,7 @@ export class OpenAICompatibleClient implements ChatCompletionClient {
 
       if (Array.isArray(content)) {
         return content
-          .map((part) => (part?.type === 'text' ? part.text ?? '' : ''))
+          .map((part) => (part?.type === 'text' ? (part.text ?? '') : ''))
           .join('')
           .trim();
       }

@@ -39,21 +39,19 @@ export class VerificationService {
       await member.roles.add(this.config.verifyRoleId, 'Verification via BERTAUT bot');
 
       if (hadTamu) {
-        await member.roles.remove(this.config.tamuRoleId, 'Verification via BERTAUT bot').catch(() => {});
+        await member.roles
+          .remove(this.config.tamuRoleId, 'Verification via BERTAUT bot')
+          .catch(() => {});
       }
 
       await interaction.editReply({
         content: `✅ Verifikasi berhasil. Role <@&${this.config.verifyRoleId}> sudah diberikan. Silakan mulai di <#${this.config.generalChannelId}>.`,
       });
 
-      await this.logger.log(
-        '✅ Verifikasi baru',
-        `<@${member.id}> terverifikasi.`,
-        [
-          { name: 'Member', value: member.user.tag, inline: true },
-          { name: 'Role', value: `<@&${this.config.verifyRoleId}>`, inline: true },
-        ],
-      );
+      await this.logger.log('✅ Verifikasi baru', `<@${member.id}> terverifikasi.`, [
+        { name: 'Member', value: member.user.tag, inline: true },
+        { name: 'Role', value: `<@&${this.config.verifyRoleId}>`, inline: true },
+      ]);
     } catch (error) {
       console.error('Verification failed:', error);
       await interaction.editReply({

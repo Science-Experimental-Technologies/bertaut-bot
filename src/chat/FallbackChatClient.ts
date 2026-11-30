@@ -1,8 +1,4 @@
-import {
-  ChatCompletionClient,
-  CompletionRequest,
-  RateLimitError,
-} from './OpenAICompatibleClient';
+import { ChatCompletionClient, CompletionRequest, RateLimitError } from './OpenAICompatibleClient';
 
 export interface ChatTier {
   client: ChatCompletionClient;
