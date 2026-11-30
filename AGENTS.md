@@ -144,8 +144,9 @@ Channel penting:
 | `#😂｜memes` | `1575492083035148308` |
 | `▸ bisik i` (voice) | `1520347110849908827` |
 
-Role penting: **Bertaut** `1520346967874473995` (Administrator, akses command),
-**Anggota** `1520346871787425792`, **Tamu** `1520346869681623100`,
+Role penting: **Majesty** `1520346967874473995` (Administrator, akses command),
+**Moderator** `1520346966125711390` (Administrator), **Anggota**
+`1520346871787425792`, **Tamu** `1520346869681623100`,
 **Mesin** `1520346949411278979`.
 
 Tool yang sering dipakai: `list_guilds`, `list_channels`, `list_roles`, `list_members`,
@@ -167,7 +168,7 @@ Aturan pakai:
 - Hanya **satu** instance bot. Kalau service VPS aktif, jangan jalankan bot lokal.
 - Pokowi hanya membalas di `#💬｜general` `1520347001043157062`; jangan sentuh
   `▸ bisik i` `1520347110849908827`.
-- Slash command hanya untuk role **Bertaut** `1520346967874473995` (runtime guard).
+- Slash command hanya untuk role **Majesty** `1520346967874473995` (runtime guard).
 - **Jangan** memakai rotasi WARP, WarpGate, Tor, atau scan proxy publik dari sandbox
   ini — memicu abuse lock Instabox dan mematikan VPS berjam-jam.
 - Jangan commit `.env`, `data/` runtime, atau credential OpenCode.
