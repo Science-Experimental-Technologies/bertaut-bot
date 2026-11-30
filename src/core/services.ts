@@ -1,4 +1,5 @@
 import path from 'node:path';
+import type { ILogger } from '@sapphire/framework';
 import { Client } from 'discord.js';
 import { BotConfig } from '../config/BotConfig';
 import { ChatTier, FallbackChatClient } from '../chat/FallbackChatClient';
@@ -6,11 +7,12 @@ import { OpenCodeCliClient } from '../chat/OpenCodeCliClient';
 import { ChatCompletionClient, OpenAICompatibleClient } from '../chat/OpenAICompatibleClient';
 import { PokowiChatService } from '../chat/PokowiChatService';
 import { StaffLogger } from '../services/StaffLogger';
-import { TicketService } from '../services/TicketService';
 import { VerificationService } from '../services/VerificationService';
-import { JsonStore } from '../storage/JsonStore';
-import { TicketMap, TicketRepository } from '../storage/TicketRepository';
-import { TicketViews } from '../ui/TicketViews';
+import { JsonRepository } from './repository';
+import { TicketRepository } from '../features/tickets/ticket.repository';
+import { TicketService } from '../features/tickets/ticket.service';
+import { TicketViews } from '../features/tickets/ticket.views';
+import { ticketSchema } from '../features/tickets/ticket.schema';
 import { PanelStateStore } from '../features/tickets/panel.state';
 import { TicketPanelManager } from '../features/tickets/ticket.panel.manager';
 import { VerificationPanelManager } from '../features/verification/verification.panel.manager';
@@ -29,17 +31,27 @@ export interface Services {
   panels: PanelServices;
 }
 
-export function createServices(config: BotConfig, client: Client): Services {
-  const ticketStore = new JsonStore<TicketMap>(
+export interface ServicesClient extends Client {
+  logger: ILogger;
+}
+
+export function createServices(config: BotConfig, client: ServicesClient): Services {
+  const ticketStore = new JsonRepository(
     path.join(config.dataDir, 'tickets.json'),
-    () => ({}),
+    ticketSchema,
+    client.logger,
   );
   const tickets = new TicketRepository(ticketStore);
 
   const staffLogger = new StaffLogger(client, config.logChannelId);
   const ticketViews = new TicketViews();
 
-  const ticketsService = new TicketService(config, tickets, staffLogger, ticketViews);
+  const ticketsService = new TicketService({
+    config,
+    repository: tickets,
+    logger: staffLogger,
+    views: ticketViews,
+  });
   const verificationService = new VerificationService(config, staffLogger);
 
   const openCode = new OpenCodeCliClient({
