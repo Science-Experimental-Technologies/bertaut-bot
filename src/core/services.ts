@@ -11,13 +11,22 @@ import { VerificationService } from '../services/VerificationService';
 import { JsonStore } from '../storage/JsonStore';
 import { TicketMap, TicketRepository } from '../storage/TicketRepository';
 import { TicketViews } from '../ui/TicketViews';
+import { PanelStateStore } from '../features/tickets/panel.state';
+import { TicketPanelManager } from '../features/tickets/ticket.panel.manager';
+import { VerificationPanelManager } from '../features/verification/verification.panel.manager';
+import { VerificationViews } from '../features/verification/verification.views';
+
+export interface PanelServices {
+  ticket: TicketPanelManager;
+  verification: VerificationPanelManager;
+}
 
 export interface Services {
   tickets: TicketService;
   verification: VerificationService;
   pokowi: PokowiChatService;
   staffLogger: StaffLogger;
-  panels: Record<string, never>;
+  panels: PanelServices;
 }
 
 export function createServices(config: BotConfig, client: Client): Services {
@@ -58,11 +67,30 @@ export function createServices(config: BotConfig, client: Client): Services {
 
   const pokowi = new PokowiChatService(config, client, ai, staffLogger);
 
+  const panelLogger = {
+    error: (message: unknown) => console.error('[panel]', message),
+  };
+
+  const ticketPanel = new TicketPanelManager(
+    client,
+    { name: 'ticket', guildId: config.guildId, channelId: config.ticketPanelChannelId },
+    new PanelStateStore(path.join(config.dataDir, 'panel.json')),
+    panelLogger,
+    ticketViews,
+  );
+  const verificationPanel = new VerificationPanelManager(
+    client,
+    { name: 'verification', guildId: config.guildId, channelId: config.verifyChannelId },
+    new PanelStateStore(path.join(config.dataDir, 'verification-panel.json')),
+    panelLogger,
+    new VerificationViews(config.ticketPanelChannelId),
+  );
+
   return {
     tickets: ticketsService,
     verification: verificationService,
     pokowi,
     staffLogger,
-    panels: {},
+    panels: { ticket: ticketPanel, verification: verificationPanel },
   };
 }
