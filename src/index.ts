@@ -1,17 +1,28 @@
 import 'dotenv/config';
 import { BotConfig } from './config/BotConfig';
-import { BertautBot } from './core/BertautBot';
+import { BertautClient } from './client';
 
 async function main(): Promise<void> {
   const config = new BotConfig();
+  const client = new BertautClient(config);
+  let shuttingDown = false;
 
-  if (!config.token) {
-    console.error('❌ DISCORD_TOKEN is not set. Copy .env.example to .env and fill it in.');
-    process.exit(1);
-  }
+  const shutdown = (signal: string): void => {
+    if (shuttingDown) {
+      return;
+    }
 
-  const bot = new BertautBot(config);
-  await bot.start();
+    shuttingDown = true;
+    void client.destroy().finally(() => {
+      client.logger.info(`Berhenti karena ${signal}.`);
+      process.exit(0);
+    });
+  };
+
+  process.once('SIGINT', () => shutdown('SIGINT'));
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+
+  await client.login(config.token);
 }
 
 void main().catch((error) => {
