@@ -32,6 +32,7 @@ Opsi:
 - `--force` — `git reset --hard HEAD` sebelum pull.
 - `--with-opencode` — install/upgrade OpenCode CLI ke v2 + Cloudflare WARP (tetap perlu login sekali).
 - `--with-keepalive` — pasang timer keepalive (butuh `KEEPALIVE_TARGET=user@host`).
+- `--ref <ref>` — deploy tag/branch/commit tertentu (detached HEAD), default `master`. Dipakai untuk rollback.
 
 Environment override: `APP_DIR`, `REPO_URL`, `BRANCH`, `NODE_VERSION`, `DISCORD_TOKEN`, `CLIENT_ID`, `POKOWI_PROVIDER`, `POKOWI_OPENCODE_BIN`, `POKOWI_OPENCODE_PROXY`, `POKOWI_MODEL`, `GITHUB_TOKEN`, `KEEPALIVE_TARGET`, `KEEPALIVE_PORT`, `BACKUP_DIR`.
 
@@ -54,6 +55,20 @@ Environment override: `APP_DIR`, `REPO_URL`, `BRANCH`, `NODE_VERSION`, `DISCORD_
 ls -lt ~/bertaut-backups/
 tar -xzf ~/bertaut-backups/bertaut-YYYYmmdd-HHMMSS.tar.gz -C ~/bertaut-bot
 ```
+
+## Rollback ke ref tertentu
+
+`setup.sh` selalu checkout `master` lalu `git pull`, jadi checkout manual di VPS akan
+dibatalkan pada deploy berikutnya. Pakai flag `--ref`:
+
+```bash
+cd ~/bertaut-bot
+./setup.sh --ref pre-refactor        # tag state sebelum refactor Sapphire
+./setup.sh                          # kembali ke master
+```
+
+Untuk ref selain `master`, script menjalankan `git fetch --tags --force origin` lalu
+`git checkout --detach <ref>` tanpa pull. `--ref` bisa berupa tag, branch, atau commit.
 
 ## Service
 

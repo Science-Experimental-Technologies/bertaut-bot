@@ -8,6 +8,7 @@
 #   ./setup.sh --with-opencode  install/upgrade OpenCode CLI to v2
 #   ./setup.sh --with-keepalive also install the sandbox keepalive timer
 #   ./setup.sh --force          discard tracked changes before pulling
+#   ./setup.sh --ref <ref>      deploy a specific git ref (default: master)
 #
 # Environment overrides:
 #   APP_DIR=$HOME/bertaut-bot
@@ -30,6 +31,7 @@ set -euo pipefail
 APP_DIR="${APP_DIR:-$HOME/bertaut-bot}"
 REPO_URL="${REPO_URL:-git@github.com:Science-Experimental-Technologies/bertaut-bot.git}"
 BRANCH="${BRANCH:-master}"
+REF="$BRANCH"
 NODE_VERSION="${NODE_VERSION:-22.23.3}"
 SERVICE_NAME="bertaut-bot.service"
 UNIT_DIR="$HOME/.config/systemd/user"
@@ -53,7 +55,7 @@ die()  { printf '[setup] ERROR: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
 usage() {
-  sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [ $# -gt 0 ]; do
@@ -63,6 +65,7 @@ while [ $# -gt 0 ]; do
     --with-keepalive) WITH_KEEPALIVE=1 ;;
     --with-opencode) WITH_OPENCODE=1 ;;
     --force) FORCE=1 ;;
+    --ref) REF="${2:?--ref butuh nilai}"; shift ;;
     -h|--help) usage; exit 0 ;;
     *) die "Unknown option: $1" ;;
   esac
@@ -241,9 +244,15 @@ ensure_repo() {
     if [ -n "${GITHUB_TOKEN:-}" ]; then
       git -C "$APP_DIR" remote set-url origin "$REPO_URL"
     fi
-    git -C "$APP_DIR" fetch origin "$BRANCH"
-    git -C "$APP_DIR" checkout "$BRANCH"
-    git -C "$APP_DIR" pull --ff-only origin "$BRANCH"
+    if [ "$REF" = "$BRANCH" ]; then
+      git -C "$APP_DIR" fetch origin "$BRANCH"
+      git -C "$APP_DIR" checkout "$BRANCH"
+      git -C "$APP_DIR" pull --ff-only origin "$BRANCH"
+    else
+      log "Deploying ref $REF (detached HEAD)"
+      git -C "$APP_DIR" fetch --tags --force origin
+      git -C "$APP_DIR" checkout --detach "$REF"
+    fi
   else
     if [ ! -f "$HOME/.ssh/bertaut_deploy" ] && [ -z "${GITHUB_TOKEN:-}" ]; then
       generate_deploy_key
@@ -251,7 +260,12 @@ ensure_repo() {
     fi
     log "Cloning $REPO_URL"
     mkdir -p "$(dirname "$APP_DIR")"
-    git clone --branch "$BRANCH" "$REPO_URL" "$APP_DIR"
+    if [ "$REF" = "$BRANCH" ]; then
+      git clone --branch "$BRANCH" "$REPO_URL" "$APP_DIR"
+    else
+      git clone "$REPO_URL" "$APP_DIR"
+      git -C "$APP_DIR" checkout --detach "$REF"
+    fi
   fi
 
   if [ -f "$HOME/.ssh/bertaut_deploy" ]; then
