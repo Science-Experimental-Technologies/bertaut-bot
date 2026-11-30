@@ -11,3 +11,4 @@ data/*.tmp
 logs/
 *.bak
 .worktrees/
+.superpowers/
