@@ -74,7 +74,7 @@ Kalau mengubah persona, ubah **kedua** file lalu jalankan `npm test`.
 
 ## Deployment
 
-- VPS: `ssh -p 2222 ibssh_n6spjher4z3nsnmeo67ho2ufnq@ssh.instabox.sh`
+- VPS: `ssh -p 2222 <user>@ssh.instabox.sh` (user & key tidak disimpan di repo)
 - App: `/data/home/bertaut-bot`, `HOME=/data/home`, Node v22.23.3, OpenCode 2.4.2
 - Service: `systemctl --user {status,restart} bertaut-bot.service` (enabled, `Linger=yes`)
 - Env: `.env` (0600) di app dir; **jangan pernah mencetak isinya**
