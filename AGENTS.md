@@ -110,14 +110,17 @@ lease tiap 180 s (TTL 300 s), terpasang di `/root/instabox-keepalive/` sebagai s
 unit `instabox-keepalive`.
 
 - **Jangan jalankan `instabox logout`** — mencabut key yang dipakai keepalive.
-- Mesin punya batas max-run (~2 jam). **Rotasi di dalam mesin dimatikan**
-  (`INSTABOX_CYCLE=0`): saat suspend proses ikut membeku, jadi rotasi internal tidak
-  bisa resume dan pernah membuat mesin tidur 13 jam.
-- Pengganti: watchdog eksternal di repo ini juga —
-  `.github/workflows/instabox-watchdog.yml` + `scripts/instabox-watchdog.sh`
-  (GitHub Actions, cron 5 menit). Resume kalau suspended; rotasi kalau sisa maxRun
-  ≤ 15 menit. Secret `INSTABOX_API_KEY`, variable `INSTABOX_MACHINE_ID`.
-  Repo publik → menit Actions tak terbatas; kalau di-private lagi, turunkan cron ke 30 menit.
+- Free plan punya batas max-run (mulai 120 menit, bisa naik sampai 480). **Rotasi di
+  dalam mesin dimatikan** (`INSTABOX_CYCLE=0`): saat suspend proses ikut membeku, jadi
+  rotasi internal tidak bisa resume dan pernah membuat mesin tidur 13 jam.
+- Watchdog eksternal: `.github/workflows/instabox-watchdog.yml` +
+  `scripts/instabox-watchdog.sh` (GitHub Actions). Resume kalau suspended; rotasi kalau
+  sisa maxRun ≤15 menit. Secret `INSTABOX_API_KEY`, variable `INSTABOX_MACHINE_ID`.
+- Karena cron GitHub tidak selalu mengirim run, timer VPS
+  `bertaut-watchdog-trigger.timer` (tiap 5 menit) memicu workflow yang sama sebelum
+  maxRun habis. Token classic PAT `repo` + `workflow` disimpan root-only di
+  `/etc/bertaut-watchdog.env` (0600), tidak pernah di repo/chat. Ini lapisan utama.
+- Repo publik → menit Actions tak terbatas; kalau di-private lagi, turunkan cron ke 30 menit.
 - Status: `sudo sh /root/instabox-keepalive/keepalive.sh --status`
 
 ## Discord MCP

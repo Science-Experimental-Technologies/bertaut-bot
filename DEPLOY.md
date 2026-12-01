@@ -353,6 +353,25 @@ watchdog di luar mesin, di repo ini juga: `.github/workflows/instabox-watchdog.y
 - Job `heartbeat` jalan di cron bulanan (`0 0 1 * *`) dan commit tanggal 1 supaya
   GitHub tidak mematikan scheduled workflow setelah 60 hari tanpa aktivitas.
 
+### Pemicu cadangan dari VPS (bertaut-watchdog-trigger)
+
+Cron GitHub terbukti bisa berhenti mengirim scheduled run. Karena itu mesin juga
+menjalankan timer yang memicu workflow di atas sebelum `maxRun` habis.
+
+- Unit: `bertaut-watchdog-trigger.timer` (tiap 5 menit) + `.service` (oneshot root).
+- Script: `/usr/local/sbin/bertaut-watchdog-trigger.sh`, sumber di `deploy/instabox/`.
+- Env: `/etc/bertaut-watchdog.env` (0600, root) berisi repo/workflow/ref,
+  `ROTATE_BEFORE_MIN=25`, `RETRY_SECONDS=600`, `INSTABOX_MACHINE`, dan
+  `GITHUB_TOKEN` classic PAT scope `repo` + `workflow` (authorize SSO org).
+  Token tidak disimpan di repo dan tidak boleh dicetak.
+- Timer membaca state machine; kalau sisa `maxRun` ≤25 menit, timer dispatch
+  `instabox-watchdog.yml` dengan `force_cycle=true`; workflow melakukan
+  suspend+resume dari luar. Throttle 10 menit mencegah dispatch ganda.
+- Cek: `systemctl list-timers bertaut-watchdog-trigger.timer` dan
+  `journalctl -u bertaut-watchdog-trigger.service -n 20`.
+- Pasang ulang: copy tiga file ke VPS, `systemctl daemon-reload`, enable/start timer,
+  lalu isi `/etc/bertaut-watchdog.env` (jangan commit).
+
 ## Keamanan
 
 - `.env` dan backup berisi token; jangan commit, jangan share.

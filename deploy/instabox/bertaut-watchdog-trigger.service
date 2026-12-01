@@ -1,0 +1,11 @@
+[Unit]
+Description=Trigger Instabox watchdog before free-plan maxRun expires
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/bertaut-watchdog.env
+ExecStart=/usr/local/sbin/bertaut-watchdog-trigger.sh
+Nice=10
