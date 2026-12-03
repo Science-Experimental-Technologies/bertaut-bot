@@ -14,8 +14,8 @@ interface ContainerJson {
   }>;
 }
 
-test('panel verifikasi minimalis dengan dua baris teks, separator, dan tombol di dalam', () => {
-  const views = new VerificationViews();
+test('panel verifikasi komunitas dengan teks, separator, dan tombol di dalam', () => {
+  const views = new VerificationViews('1565414494627176629');
   const json = views.panel().toJSON() as unknown as ContainerJson;
 
   assert.equal(json.type, 17);
@@ -26,11 +26,9 @@ test('panel verifikasi minimalis dengan dua baris teks, separator, dan tombol di
   );
 
   const text = json.components[0];
-  assert.equal(
-    text.content,
-    "**Verify to unlock BERTAUT.**\nClick the button below to confirm you're human and get the Member role.",
-  );
-  assert.equal(text.content?.split('\n').length, 2);
+  assert.match(text.content ?? '', /\*\*Selamat datang di BERTAUT!\*\*/);
+  assert.match(text.content ?? '', /role \*\*Anggota\*\*/);
+  assert.match(text.content ?? '', /<#1565414494627176629>/);
 
   const separator = json.components[1];
   assert.equal(separator.divider, true);
@@ -38,7 +36,7 @@ test('panel verifikasi minimalis dengan dua baris teks, separator, dan tombol di
 
   const button = json.components[2]?.components?.[0];
   assert.equal(button?.custom_id, 'verify_start');
-  assert.equal(button?.label, 'Verify');
+  assert.equal(button?.label, 'Verifikasi');
   assert.equal(button?.style, 3);
-  assert.equal(button?.emoji, undefined);
+  assert.equal(button?.emoji?.name, '✅');
 });

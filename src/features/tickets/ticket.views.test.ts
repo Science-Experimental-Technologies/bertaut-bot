@@ -28,12 +28,12 @@ test('panel ticket memakai satu container dengan teks, divider, dan tombol', () 
 
   const section = json.components[0];
   assert.equal(section.type, 9);
-  assert.match(section.components?.[0]?.content ?? '', /## BERTAUT Support/);
+  assert.match(section.components?.[0]?.content ?? '', /## 🎫 BERTAUT Support/);
   assert.match(
     section.components?.[0]?.content ?? '',
-    /\*\*Need a helping hand\?\*\*\n\nOpen a private ticket/,
+    /\*\*Butuh bantuan\?\*\*\n\nBuka ticket kalau ada pertanyaan/,
   );
-  assert.match(section.components?.[0]?.content ?? '', /One open ticket per member/);
+  assert.match(section.components?.[0]?.content ?? '', /Jelaskan masalahmu dengan jelas/);
   assert.equal(section.accessory?.media?.url, 'https://cdn.example/icon.png');
 
   const separator = json.components[1];
@@ -42,8 +42,8 @@ test('panel ticket memakai satu container dengan teks, divider, dan tombol', () 
 
   const button = json.components[2]?.components?.[0];
   assert.equal(button?.custom_id, 'ticket_open');
-  assert.equal(button?.label, 'Open a ticket');
-  assert.equal(button?.emoji, undefined);
+  assert.equal(button?.label, 'Buka Ticket');
+  assert.equal(button?.emoji?.name, '🎫');
 });
 
 test('panel ticket tanpa icon tetap memakai container yang sama', () => {
@@ -52,5 +52,5 @@ test('panel ticket tanpa icon tetap memakai container yang sama', () => {
 
   assert.equal(json.type, 17);
   assert.equal(json.components[0]?.type, 10);
-  assert.match(json.components[0]?.content ?? '', /## BERTAUT Support/);
+  assert.match(json.components[0]?.content ?? '', /## 🎫 BERTAUT Support/);
 });

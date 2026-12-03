@@ -103,7 +103,7 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
     { name: 'verification', guildId: config.guildId, channelId: config.verifyChannelId },
     new PanelStateStore(path.join(config.dataDir, 'verification-panel.json')),
     client.logger,
-    new VerificationViews(),
+    new VerificationViews(config.ticketPanelChannelId),
   );
 
   return {

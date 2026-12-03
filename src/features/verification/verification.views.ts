@@ -10,12 +10,22 @@ import { ids } from '../../shared/ids';
 import { colors } from '../../shared/theme';
 
 export class VerificationViews {
+  constructor(private readonly supportChannelId: string) {}
+
   panel(): ContainerBuilder {
     return new ContainerBuilder()
       .setAccentColor(colors.success)
       .addTextDisplayComponents(
         new TextDisplayBuilder().setContent(
-          "**Verify to unlock BERTAUT.**\nClick the button below to confirm you're human and get the Member role.",
+          [
+            '**Selamat datang di BERTAUT!**',
+            '',
+            'Klik tombol di bawah untuk mendapatkan role **Anggota** dan membuka akses ke channel komunitas.',
+            '',
+            '• Satu klik, langsung terverifikasi.',
+            '• Role Anggota membuka akses channel publik.',
+            `• Kalau ada kendala, buka ticket di <#${this.supportChannelId}>.`,
+          ].join('\n'),
         ),
       )
       .addSeparatorComponents(
@@ -25,6 +35,13 @@ export class VerificationViews {
   }
 
   row() {
-    return row(button({ id: ids.verifyStart, label: 'Verify', style: ButtonStyle.Success }));
+    return row(
+      button({
+        id: ids.verifyStart,
+        label: 'Verifikasi',
+        emoji: '✅',
+        style: ButtonStyle.Success,
+      }),
+    );
   }
 }

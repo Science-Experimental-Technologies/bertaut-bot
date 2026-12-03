@@ -20,15 +20,14 @@ export class TicketViews {
   panel(guild: Guild): ContainerBuilder {
     const text = new TextDisplayBuilder().setContent(
       [
-        '## BERTAUT Support',
-        '**Need a helping hand?**',
+        '## 🎫 BERTAUT Support',
+        '**Butuh bantuan?**',
         '',
-        'Open a private ticket and tell our team what you need.',
+        'Buka ticket kalau ada pertanyaan, masalah, atau butuh bantuan staff.',
         '',
-        '• Order and payment help',
-        '• Bug reports and general support',
-        '',
-        'Want to buy? Use the store panel instead. One open ticket per member.',
+        '• Jelaskan masalahmu dengan jelas.',
+        '• Staff akan membalas secepatnya.',
+        '• Jangan buka ticket untuk hal yang bisa ditanyakan di channel publik.',
       ].join('\n'),
     );
     const icon = guild.iconURL({ size: 256 });
@@ -52,7 +51,14 @@ export class TicketViews {
   }
 
   panelRow(): ActionRowBuilder<ButtonBuilder> {
-    return row(button({ id: ids.ticketOpen, label: 'Open a ticket', style: ButtonStyle.Primary }));
+    return row(
+      button({
+        id: ids.ticketOpen,
+        label: 'Buka Ticket',
+        emoji: '🎫',
+        style: ButtonStyle.Primary,
+      }),
+    );
   }
 
   ticket(member: GuildMember) {
