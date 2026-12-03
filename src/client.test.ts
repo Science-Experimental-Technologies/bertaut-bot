@@ -40,11 +40,11 @@ test('mendaftarkan command hanya ke guild produksi', () => {
   assert.deepEqual(defaultGuildIds(config), [config.guildId]);
 });
 
-test('presence dikirim sebagai dnd dengan activity NEXORA', () => {
+test('presence dikirim sebagai dnd dengan activity BERTAUT', () => {
   const options = buildClientOptions(config);
 
   assert.equal(options.presence?.status, 'dnd');
-  assert.equal(options.presence?.activities?.[0]?.name, 'NEXORA OFFICIAL STORE');
+  assert.equal(options.presence?.activities?.[0]?.name, 'BERTAUT');
   assert.equal(options.presence?.activities?.[0]?.type, ActivityType.Watching);
 });
 

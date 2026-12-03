@@ -17,7 +17,7 @@ test('welcome embed simpel memuat mention, nomor member, dan link verifikasi', (
   const views = new WelcomeViews({ verifyChannelId: 'verify' });
   const data = views.welcome(member()).toJSON();
 
-  assert.equal(data.title, 'Welcome to NEXORA OFFICIAL STORE');
+  assert.equal(data.title, 'Welcome to BERTAUT');
   assert.equal(
     data.description,
     [

@@ -5,12 +5,12 @@ langsung paham konteks tanpa menggali ulang.
 
 ## Ringkasan
 
-Bot Discord untuk **NEXORA OFFICIAL STORE**. Codebase tetap BERTAUT/Pokowi, dengan
-fitur moderasi dan infrastruktur dari NEXORA. Dua peran:
+Bot Discord untuk komunitas **BERTAUT**. Codebase BERTAUT/Pokowi dengan fitur moderasi
+dan infrastruktur baru. Dua peran:
 
 - **Moderasi**: panel tiket (`ticket-panel`), verifikasi (`verification-panel`), welcome,
   auto-Guest, dan invite tracker.
-- **Pokowi**: persona chat Gen-Z di `#general` (`1577298313223348278`), dipanggil dengan
+- **Pokowi**: persona chat Gen-Z di `#general` (`1520347001043157062`), dipanggil dengan
   prefix `Pokowi`, cooldown 10 detik.
 
 Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
@@ -136,23 +136,24 @@ placeholder `DISCORD_TOKEN`, `CLIENT_ID`, `GUILD_ID` lalu salin blok `mcp` ke
 `opencode.json` project. Selama placeholder belum diisi, server tidak akan connect.
 Jangan pernah commit token asli.
 
-Guild: **NEXORA OFFICIAL STORE** `1577298312397066376`.
+Guild: **BERTAUT** `1400099555391045715`.
 
 Channel penting:
 
 | Channel | ID |
 |---|---|
-| `#general` (Pokowi) | `1577298313223348278` |
-| `#✅｜verify` | `1577307079431954582` |
-| `#🎫｜ticket` | `1577307085409095741` |
-| `#📜｜staff-logs` | `1577307091939627149` |
-| `#👋｜welcome` | `1577339552945672254` |
-| Kategori `SUPPORT` | `1577307066177953924` |
-| Kategori `TICKETS` | `1577307072196771902` |
+| `#💬｜general` (Pokowi) | `1520347001043157062` |
+| `#✅｜verification` | `1520346994470686801` |
+| `#🎫｜support` | `1565414494627176629` |
+| `#📜｜staff-logs` | `1576140581980217354` |
+| `#👋｜welcome` | `1520346987105615983` |
+| `#📙｜rules` | `1520346970009501696` |
+| Kategori `🎫 Support` | `1565414176523030578` |
 
-Role penting: **Majesty** `1577298606417907814` (Administrator, akses command),
-**Moderator** `1577306640992964699`, **Member** `1577306647313780806`,
-**Guest** `1577306652728885289`, role bot `1577306050934218877`.
+Role penting: **Bertaut** `1520346967874473995` (Administrator, akses command),
+**Moderator** `1520346966125711390`, **Anggota** `1520346871787425792`,
+**Tamu** `1520346869681623100`, **Mesin** `1520346949411278979`,
+role bot `1575935105522860206`.
 
 Tool yang sering dipakai: `list_guilds`, `list_channels`, `list_roles`, `list_members`,
 `get_member`, `get_channel_messages`, `search_messages` (hanya 100 pesan terakhir —
@@ -164,15 +165,15 @@ Aturan pakai:
   role/channel kecuali user memintanya secara eksplisit.
 - Pesan yang dikirim lewat MCP terlihat oleh member sungguhan; jangan pakai untuk tes
   iseng.
-- Voice `General` `1577298313223348279` jangan disentuh tanpa alasan jelas.
+- Voice `▸ bisik i` `1520347110849908827` jangan disentuh tanpa alasan jelas.
 - Setelah deploy, verifikasi lewat MCP: command terdaftar, panel ada, channel benar.
 
 ## Aturan keras
 
 - Jangan pernah mencetak `.env`, token Discord, OAuth, atau API key.
 - Hanya **satu** instance bot. Kalau service VPS aktif, jangan jalankan bot lokal.
-- Pokowi hanya membalas di `#general` `1577298313223348278`.
-- Slash command hanya untuk role **Majesty** `1577298606417907814` (runtime guard).
+- Pokowi hanya membalas di `#💬｜general` `1520347001043157062`.
+- Slash command hanya untuk role **Bertaut** `1520346967874473995` (runtime guard).
 - **Jangan** memakai rotasi WARP, WarpGate, Tor, atau scan proxy publik dari sandbox
   ini — memicu abuse lock Instabox dan mematikan VPS berjam-jam.
 - Jangan commit `.env`, `data/` runtime, atau credential OpenCode.

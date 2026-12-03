@@ -20,7 +20,7 @@ export class TicketViews {
   panel(guild: Guild): ContainerBuilder {
     const text = new TextDisplayBuilder().setContent(
       [
-        '## NEXORA Support',
+        '## BERTAUT Support',
         '**Need a helping hand?**',
         '',
         'Open a private ticket and tell our team what you need.',
@@ -58,7 +58,7 @@ export class TicketViews {
   ticket(member: GuildMember) {
     return embed(
       'primary',
-      '🎫 Ticket NEXORA OFFICIAL STORE',
+      '🎫 Ticket BERTAUT',
       [
         `Halo <@${member.id}>, ticket kamu sudah dibuat.`,
         '',

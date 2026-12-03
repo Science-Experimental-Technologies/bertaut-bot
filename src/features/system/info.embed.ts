@@ -123,7 +123,7 @@ export function buildInfoEmbed(input: InfoEmbedInput, now = Date.now()): EmbedBu
 
   const embed = new EmbedBuilder()
     .setColor(healthy ? colors.success : colors.warning)
-    .setTitle('🛰️ Info NEXORA')
+    .setTitle('🛰️ Info BERTAUT')
     .setDescription('Ringkasan bot, host VPS, dan keepalive Cloudflare.')
     .addFields(
       {

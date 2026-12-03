@@ -9,4 +9,4 @@ export const colors = {
 
 export type Tone = keyof typeof colors;
 
-export const FOOTER = 'NEXORA';
+export const FOOTER = 'BERTAUT';

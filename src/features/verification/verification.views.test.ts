@@ -28,7 +28,7 @@ test('panel verifikasi minimalis dengan dua baris teks, separator, dan tombol di
   const text = json.components[0];
   assert.equal(
     text.content,
-    "**Verify to unlock NEXORA.**\nClick the button below to confirm you're human and get the Member role.",
+    "**Verify to unlock BERTAUT.**\nClick the button below to confirm you're human and get the Member role.",
   );
   assert.equal(text.content?.split('\n').length, 2);
 

@@ -44,7 +44,7 @@ export class ReadyListener extends Listener {
     const client = currentClient();
     client.user?.setPresence({
       status: 'dnd',
-      activities: [{ name: 'NEXORA OFFICIAL STORE', type: ActivityType.Watching }],
+      activities: [{ name: 'BERTAUT', type: ActivityType.Watching }],
     });
     const guild = await client.guilds.fetch(client.config.guildId).catch(() => null);
 

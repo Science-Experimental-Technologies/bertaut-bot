@@ -28,7 +28,7 @@ test('panel ticket memakai satu container dengan teks, divider, dan tombol', () 
 
   const section = json.components[0];
   assert.equal(section.type, 9);
-  assert.match(section.components?.[0]?.content ?? '', /## NEXORA Support/);
+  assert.match(section.components?.[0]?.content ?? '', /## BERTAUT Support/);
   assert.match(
     section.components?.[0]?.content ?? '',
     /\*\*Need a helping hand\?\*\*\n\nOpen a private ticket/,
@@ -52,5 +52,5 @@ test('panel ticket tanpa icon tetap memakai container yang sama', () => {
 
   assert.equal(json.type, 17);
   assert.equal(json.components[0]?.type, 10);
-  assert.match(json.components[0]?.content ?? '', /## NEXORA Support/);
+  assert.match(json.components[0]?.content ?? '', /## BERTAUT Support/);
 });

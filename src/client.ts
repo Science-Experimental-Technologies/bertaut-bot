@@ -26,7 +26,7 @@ export function buildClientOptions(config: BotConfig): BertautClientOptions {
     logger: { level: resolveLogLevel(config.logLevel) },
     presence: {
       status: 'dnd',
-      activities: [{ name: 'NEXORA OFFICIAL STORE', type: ActivityType.Watching }],
+      activities: [{ name: 'BERTAUT', type: ActivityType.Watching }],
     },
     baseUserDirectory: __dirname,
   };

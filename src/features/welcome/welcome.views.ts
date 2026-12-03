@@ -23,7 +23,7 @@ export class WelcomeViews {
 
     const embed_ = new EmbedBuilder()
       .setColor(colors.brand)
-      .setTitle('Welcome to NEXORA OFFICIAL STORE')
+      .setTitle('Welcome to BERTAUT')
       .setDescription(description);
     const icon = member.guild.iconURL({ size: 256 });
 
