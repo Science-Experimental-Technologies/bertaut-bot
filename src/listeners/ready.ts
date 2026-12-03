@@ -8,6 +8,7 @@ export interface ReadyDependencies {
   verificationPanel: Pick<PanelManager, 'ensure'>;
   tickets: { cleanupStale(guild: Guild): Promise<number> };
   invites: { seed(guild: Guild): Promise<void> };
+  memberCount: { ensure(guild: Guild): Promise<void> };
 }
 
 export type ReadyRunner = (deps: ReadyDependencies, guild: Guild) => Promise<void>;
@@ -30,6 +31,7 @@ export function createReadyRunner(): ReadyRunner {
     await deps.ticketPanel.ensure(false);
     await deps.verificationPanel.ensure(false);
     await deps.tickets.cleanupStale(guild);
+    await deps.memberCount.ensure(guild);
   };
 }
 
@@ -59,6 +61,7 @@ export class ReadyListener extends Listener {
         verificationPanel: client.services.panels.verification,
         tickets: client.services.tickets,
         invites: client.services.invites,
+        memberCount: client.services.memberCount,
       },
       guild,
     );

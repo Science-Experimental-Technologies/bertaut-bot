@@ -21,6 +21,7 @@ import { VerificationViews } from '../features/verification/verification.views';
 import { InviteTracker } from '../features/welcome/invite.tracker';
 import { WelcomeService } from '../features/welcome/welcome.service';
 import { WelcomeViews } from '../features/welcome/welcome.views';
+import { MemberCountService } from '../features/member-count/member-count.service';
 
 export interface PanelServices {
   ticket: TicketPanelManager;
@@ -32,6 +33,7 @@ export interface Services {
   verification: VerificationService;
   welcome: WelcomeService;
   invites: InviteTracker;
+  memberCount: MemberCountService;
   pokowi: PokowiService;
   staffLogger: StaffLogger;
   panels: PanelServices;
@@ -64,6 +66,14 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
     views: new WelcomeViews({ verifyChannelId: config.verifyChannelId }),
   });
   const invites = new InviteTracker();
+  const memberCount = new MemberCountService({
+    config: {
+      channelId: config.memberCountChannelId,
+      categoryId: config.memberCountCategoryId,
+      cooldownMs: config.memberCountCooldownMs,
+    },
+    logger: client.logger,
+  });
 
   const openCode = new OpenCodeCliClient({
     bin: config.pokowiOpenCodeBin,
@@ -110,6 +120,7 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
     verification: verificationService,
     welcome: welcomeService,
     invites,
+    memberCount,
     pokowi,
     staffLogger,
     panels: { ticket: ticketPanel, verification: verificationPanel },

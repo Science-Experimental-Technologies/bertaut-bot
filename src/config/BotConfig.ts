@@ -12,6 +12,9 @@ export class BotConfig {
   readonly tamuRoleId: string;
   readonly welcomeChannelId: string;
   readonly generalChannelId: string;
+  readonly memberCountChannelId: string;
+  readonly memberCountCategoryId: string;
+  readonly memberCountCooldownMs: number;
   readonly keepaliveStatusUrl: string;
   readonly keepaliveStatusToken: string;
   readonly staffRoleIds: string[];
@@ -54,6 +57,9 @@ export class BotConfig {
     this.tamuRoleId = parsed.tamuRoleId;
     this.welcomeChannelId = parsed.welcomeChannelId;
     this.generalChannelId = parsed.generalChannelId;
+    this.memberCountChannelId = parsed.memberCountChannelId;
+    this.memberCountCategoryId = parsed.memberCountCategoryId;
+    this.memberCountCooldownMs = parsed.memberCountCooldownMs;
     this.keepaliveStatusUrl = parsed.keepaliveStatusUrl;
     this.keepaliveStatusToken = parsed.keepaliveStatusToken;
     this.staffRoleIds = parsed.staffRoleIds;

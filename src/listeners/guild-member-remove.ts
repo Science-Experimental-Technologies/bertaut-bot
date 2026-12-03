@@ -5,12 +5,14 @@ import type { Services } from '../core/services';
 
 export interface GuildMemberRemoveDeps {
   welcome: Pick<Services['welcome'], 'handleLeave'>;
+  memberCount: Pick<Services['memberCount'], 'requestSync'>;
 }
 
 export function runGuildMemberRemove(
   deps: GuildMemberRemoveDeps,
   member: GuildMember,
 ): Promise<void> {
+  deps.memberCount.requestSync(member.guild);
   return deps.welcome.handleLeave(member).then(() => undefined);
 }
 

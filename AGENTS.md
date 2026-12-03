@@ -9,7 +9,7 @@ Bot Discord untuk komunitas **BERTAUT**. Codebase BERTAUT/Pokowi dengan fitur mo
 dan infrastruktur baru. Dua peran:
 
 - **Moderasi**: panel tiket (`ticket-panel`), verifikasi (`verification-panel`), welcome,
-  goodbye, auto-Guest, dan invite tracker.
+  goodbye, auto-Guest, invite tracker, dan channel `Members: <jumlah>` yang terkunci.
 - **Pokowi**: persona chat Gen-Z di `#general` (`1520347001043157062`), dipanggil dengan
   prefix `Pokowi`, cooldown 10 detik.
 
@@ -26,12 +26,13 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 | `src/features/tickets/` | service, repo zod, views, panel manager |
 | `src/features/verification/` | service, views, panel manager |
 | `src/features/welcome/` | welcome service/views + invite tracker |
+| `src/features/member-count/` | voice channel `Members: <jumlah>` (rename dibatasi cooldown) |
 | `src/features/chat/` | Pokowi service, prompt/persona, logic, status embed |
 | `src/features/chat/clients/` | OpenCode CLI, OpenAI-compatible, fallback chain, env allowlist |
 | `src/features/system/` | embed ping, server-info, info |
 | `src/commands/` | 6 slash command Sapphire, semua `StaffOnly` |
 | `src/interaction-handlers/` | 5 tombol tiket/verifikasi (base class + registry di `src/core/`) |
-| `src/listeners/` | ready, messageCreate (Pokowi), guildMemberAdd/Remove (welcome/goodbye), inviteCreate/Delete, channelDelete (tiket), denied, error |
+| `src/listeners/` | ready, messageCreate (Pokowi), guildMemberAdd/Remove (welcome/goodbye/member count), inviteCreate/Delete, channelDelete (tiket), denied, error |
 | `src/shared/` | theme, ids, embed/component kit, reply, staff logger, access |
 | `deploy/opencode/agent/pokowi.md` | agent OpenCode (tools semua `false`) |
 | `deploy/instabox/` | `fetchs.sh` auto-update + unit systemd + test harness |
@@ -41,7 +42,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 ## Perintah
 
 ```bash
-npm test                 # tsx --test "src/**/*.test.ts"  (126 test)
+npm test                 # tsx --test "src/**/*.test.ts"  (132 test)
 npm run test:integration # tsx --test "src/**/*.itest.ts" (5 test, spawn OpenCode fixture)
 npm run typecheck
 npm run build

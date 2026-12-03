@@ -8,9 +8,10 @@ function member(bot: boolean): GuildMember {
   return { user: { bot }, guild: {} } as unknown as GuildMember;
 }
 
-test('bot tidak di-resolve invite-nya', async () => {
+test('bot tidak di-resolve invite-nya tapi tetap memperbarui jumlah member', async () => {
   let resolved = 0;
   let welcomed = 0;
+  let synced = 0;
 
   await runGuildMemberAdd(
     {
@@ -26,12 +27,18 @@ test('bot tidak di-resolve invite-nya', async () => {
           return { roleGranted: false, welcomed: false };
         },
       },
+      memberCount: {
+        requestSync() {
+          synced += 1;
+        },
+      },
     },
     member(true),
   );
 
   assert.equal(resolved, 0);
   assert.equal(welcomed, 0);
+  assert.equal(synced, 1);
 });
 
 test('member manusia meneruskan invite yang terdeteksi', async () => {
@@ -50,6 +57,9 @@ test('member manusia meneruskan invite yang terdeteksi', async () => {
           received = used;
           return { roleGranted: true, welcomed: true };
         },
+      },
+      memberCount: {
+        requestSync() {},
       },
     },
     member(false),
@@ -74,6 +84,9 @@ test('kegagalan fetch invite tidak menggagalkan welcome', async () => {
           assert.equal(used, null);
           return { roleGranted: true, welcomed: true };
         },
+      },
+      memberCount: {
+        requestSync() {},
       },
     },
     member(false),
