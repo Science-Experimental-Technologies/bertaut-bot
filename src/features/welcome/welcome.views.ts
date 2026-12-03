@@ -1,5 +1,6 @@
 import { EmbedBuilder, type GuildMember } from 'discord.js';
 import { colors } from '../../shared/theme';
+import type { InviteState } from './invite.tracker';
 
 export interface WelcomeViewChannels {
   verifyChannelId: string;
@@ -11,21 +12,33 @@ function verifyLine(channelId: string): string {
     : 'Read the server rules, then verify your membership to access the community.';
 }
 
+function inviteLine(invite: InviteState | null | undefined): string | null {
+  if (!invite) {
+    return null;
+  }
+
+  const inviter = invite.inviterId ? `<@${invite.inviterId}>` : 'unknown';
+  return `Invited by ${inviter} · \`${invite.code}\``;
+}
+
 export class WelcomeViews {
   constructor(private readonly channels: WelcomeViewChannels) {}
 
-  welcome(member: GuildMember): EmbedBuilder {
-    const description = [
-      `Welcome <@${member.id}>! You are member **#${member.guild.memberCount}**.`,
-      '',
-      verifyLine(this.channels.verifyChannelId),
-    ].join('\n');
+  welcome(member: GuildMember, invite?: InviteState | null): EmbedBuilder {
+    const lines = [`Welcome <@${member.id}>! You are member **#${member.guild.memberCount}**.`];
+    const invited = inviteLine(invite);
+
+    if (invited) {
+      lines.push(invited);
+    }
+
+    lines.push('', verifyLine(this.channels.verifyChannelId));
 
     return this.withIcon(
       new EmbedBuilder()
         .setColor(colors.brand)
         .setTitle('Welcome to BERTAUT')
-        .setDescription(description),
+        .setDescription(lines.join('\n')),
       member,
     );
   }

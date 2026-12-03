@@ -33,6 +33,21 @@ test('welcome embed simpel memuat mention, nomor member, dan link verifikasi', (
   assert.equal(data.color, 0x0a84ff);
 });
 
+test('welcome menampilkan invite jika terdeteksi', () => {
+  const views = new WelcomeViews({ verifyChannelId: 'verify' });
+  const data = views.welcome(member(), { code: 'abc', uses: 3, inviterId: '99' }).toJSON();
+
+  assert.equal(
+    data.description,
+    [
+      'Welcome <@42>! You are member **#12**.',
+      'Invited by <@99> · `abc`',
+      '',
+      'Read the server rules, then verify your membership in <#verify> to access the community.',
+    ].join('\n'),
+  );
+});
+
 test('welcome tanpa channel verifikasi dan icon tetap rapi', () => {
   const views = new WelcomeViews({ verifyChannelId: '' });
   const data = views.welcome(member(null)).toJSON();

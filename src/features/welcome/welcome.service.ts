@@ -1,4 +1,4 @@
-import type { APIEmbedField, GuildMember } from 'discord.js';
+import type { GuildMember } from 'discord.js';
 import type { InviteState } from './invite.tracker';
 import type { WelcomeViews } from './welcome.views';
 
@@ -7,13 +7,8 @@ export interface WelcomeServiceConfig {
   tamuRoleId: string;
 }
 
-export interface WelcomeLogger {
-  log(title: string, description: string, fields?: APIEmbedField[]): Promise<void>;
-}
-
 export interface WelcomeServiceDeps {
   config: WelcomeServiceConfig;
-  logger: WelcomeLogger;
   views: WelcomeViews;
 }
 
@@ -34,7 +29,7 @@ export class WelcomeService {
       return { roleGranted: false, welcomed: false };
     }
 
-    const { config, logger, views } = this.deps;
+    const { config, views } = this.deps;
     let roleGranted = false;
 
     if (config.tamuRoleId && !member.roles.cache.has(config.tamuRoleId)) {
@@ -53,35 +48,13 @@ export class WelcomeService {
 
       if (channel?.isTextBased() && channel.isSendable()) {
         try {
-          await channel.send({ embeds: [views.welcome(member)] });
+          await channel.send({ embeds: [views.welcome(member, invite)] });
           welcomed = true;
         } catch {
           welcomed = false;
         }
       }
     }
-
-    const guestStatus = roleGranted
-      ? 'diberikan'
-      : config.tamuRoleId && member.roles.cache.has(config.tamuRoleId)
-        ? 'sudah ada'
-        : 'tidak diberikan';
-
-    const fields: APIEmbedField[] = [
-      { name: 'Member', value: member.user.tag, inline: true },
-      {
-        name: 'Invite',
-        value: invite
-          ? `\`${invite.code}\` oleh ${invite.inviterId ? `<@${invite.inviterId}>` : 'tidak diketahui'}`
-          : 'Tidak diketahui',
-        inline: true,
-      },
-      { name: 'Guest', value: guestStatus, inline: true },
-    ];
-
-    await logger
-      .log('👋 Member baru', `<@${member.id}> bergabung ke server.`, fields)
-      .catch(() => {});
 
     return { roleGranted, welcomed };
   }
@@ -91,7 +64,7 @@ export class WelcomeService {
       return { goodbye: false };
     }
 
-    const { config, logger, views } = this.deps;
+    const { config, views } = this.deps;
     let goodbye = false;
 
     if (config.welcomeChannelId) {
@@ -106,13 +79,6 @@ export class WelcomeService {
         }
       }
     }
-
-    await logger
-      .log('👋 Member keluar', `<@${member.id}> keluar dari server.`, [
-        { name: 'Member', value: member.user.tag, inline: true },
-        { name: 'Sisa member', value: String(member.guild.memberCount), inline: true },
-      ])
-      .catch(() => {});
 
     return { goodbye };
   }

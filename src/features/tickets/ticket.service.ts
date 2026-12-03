@@ -154,11 +154,6 @@ export class TicketService {
     });
 
     await interaction.editReply({ content: `✅ Ticket dibuat: <#${channel.id}>` });
-
-    await this.deps.logger.log('🎫 Ticket baru', `<@${userId}> membuka ticket <#${channel.id}>.`, [
-      { name: 'Member', value: member.user.tag, inline: true },
-      { name: 'Channel', value: `<#${channel.id}>`, inline: true },
-    ]);
   }
 
   async askClose(interaction: ButtonInteraction): Promise<void> {

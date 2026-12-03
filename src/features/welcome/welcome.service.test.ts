@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { APIEmbedField, GuildMember } from 'discord.js';
+import type { GuildMember } from 'discord.js';
 import type { InviteState } from './invite.tracker';
 import { WelcomeService } from './welcome.service';
 import type { WelcomeViews } from './welcome.views';
@@ -8,7 +8,6 @@ import type { WelcomeViews } from './welcome.views';
 interface FakeCalls {
   roleAdds: string[];
   sends: unknown[];
-  logs: { title: string; fields?: APIEmbedField[] }[];
 }
 
 interface FakeOptions {
@@ -18,7 +17,7 @@ interface FakeOptions {
 }
 
 function fakeMember(options: FakeOptions = {}) {
-  const calls: FakeCalls = { roleAdds: [], sends: [], logs: [] };
+  const calls: FakeCalls = { roleAdds: [], sends: [] };
   const roles = new Set(options.roles ?? []);
 
   const member = {
@@ -59,26 +58,14 @@ const views = {
 
 const invite: InviteState = { code: 'abc', uses: 3, inviterId: '99' };
 
-function service(
-  config: { welcomeChannelId: string; tamuRoleId: string },
-  logs: FakeCalls['logs'],
-) {
-  return new WelcomeService({
-    config,
-    logger: {
-      async log(title, _description, fields) {
-        logs.push({ title, fields });
-      },
-    },
-    views,
-  });
+function service(config: { welcomeChannelId: string; tamuRoleId: string }) {
+  return new WelcomeService({ config, views });
 }
 
 test('member baru mendapat Guest dan pesan welcome', async () => {
   const { member, calls } = fakeMember({ channel: sendableChannel });
-  const logs: FakeCalls['logs'] = [];
 
-  const result = await service({ welcomeChannelId: 'welcome', tamuRoleId: 'guest' }, logs).handle(
+  const result = await service({ welcomeChannelId: 'welcome', tamuRoleId: 'guest' }).handle(
     member,
     invite,
   );
@@ -86,14 +73,12 @@ test('member baru mendapat Guest dan pesan welcome', async () => {
   assert.deepEqual(result, { roleGranted: true, welcomed: true });
   assert.deepEqual(calls.roleAdds, ['guest']);
   assert.equal(calls.sends.length, 1);
-  assert.equal(logs.length, 1);
-  assert.equal(logs[0]?.fields?.[2]?.value, 'diberikan');
 });
 
 test('bot tidak diproses sama sekali', async () => {
   const { member, calls } = fakeMember({ bot: true, channel: sendableChannel });
 
-  const result = await service({ welcomeChannelId: 'welcome', tamuRoleId: 'guest' }, []).handle(
+  const result = await service({ welcomeChannelId: 'welcome', tamuRoleId: 'guest' }).handle(
     member,
     invite,
   );
@@ -106,7 +91,7 @@ test('bot tidak diproses sama sekali', async () => {
 test('Guest yang sudah ada tidak ditambahkan lagi', async () => {
   const { member, calls } = fakeMember({ roles: ['guest'] });
 
-  const result = await service({ welcomeChannelId: '', tamuRoleId: 'guest' }, []).handle(
+  const result = await service({ welcomeChannelId: '', tamuRoleId: 'guest' }).handle(
     member,
     invite,
   );
@@ -118,7 +103,7 @@ test('Guest yang sudah ada tidak ditambahkan lagi', async () => {
 test('channel welcome hilang tetap memberikan Guest', async () => {
   const { member, calls } = fakeMember();
 
-  const result = await service({ welcomeChannelId: 'welcome', tamuRoleId: 'guest' }, []).handle(
+  const result = await service({ welcomeChannelId: 'welcome', tamuRoleId: 'guest' }).handle(
     member,
     invite,
   );
@@ -132,7 +117,7 @@ test('channel yang tidak bisa dikirimi pesan dilewati', async () => {
     channel: () => ({ isTextBased: () => false, isSendable: () => false }),
   });
 
-  const result = await service({ welcomeChannelId: 'welcome', tamuRoleId: '' }, []).handle(
+  const result = await service({ welcomeChannelId: 'welcome', tamuRoleId: '' }).handle(
     member,
     invite,
   );
@@ -141,29 +126,23 @@ test('channel yang tidak bisa dikirimi pesan dilewati', async () => {
   assert.deepEqual(calls.sends, []);
 });
 
-test('member keluar mendapat pesan goodbye dan log', async () => {
+test('member keluar mendapat pesan goodbye', async () => {
   const { member, calls } = fakeMember({ channel: sendableChannel });
-  const logs: FakeCalls['logs'] = [];
 
-  const result = await service(
-    { welcomeChannelId: 'welcome', tamuRoleId: 'guest' },
-    logs,
-  ).handleLeave(member);
+  const result = await service({ welcomeChannelId: 'welcome', tamuRoleId: 'guest' }).handleLeave(
+    member,
+  );
 
   assert.deepEqual(result, { goodbye: true });
   assert.equal(calls.sends.length, 1);
-  assert.equal(logs.length, 1);
-  assert.equal(logs[0]?.title, '👋 Member keluar');
-  assert.equal(logs[0]?.fields?.[1]?.value, '11');
 });
 
 test('bot keluar tidak diproses', async () => {
   const { member, calls } = fakeMember({ bot: true, channel: sendableChannel });
 
-  const result = await service(
-    { welcomeChannelId: 'welcome', tamuRoleId: 'guest' },
-    [],
-  ).handleLeave(member);
+  const result = await service({ welcomeChannelId: 'welcome', tamuRoleId: 'guest' }).handleLeave(
+    member,
+  );
 
   assert.deepEqual(result, { goodbye: false });
   assert.deepEqual(calls.sends, []);
@@ -172,10 +151,9 @@ test('bot keluar tidak diproses', async () => {
 test('channel welcome hilang saat keluar tidak melempar error', async () => {
   const { member, calls } = fakeMember();
 
-  const result = await service(
-    { welcomeChannelId: 'welcome', tamuRoleId: 'guest' },
-    [],
-  ).handleLeave(member);
+  const result = await service({ welcomeChannelId: 'welcome', tamuRoleId: 'guest' }).handleLeave(
+    member,
+  );
 
   assert.deepEqual(result, { goodbye: false });
   assert.deepEqual(calls.sends, []);

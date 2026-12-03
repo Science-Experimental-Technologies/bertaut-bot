@@ -61,7 +61,6 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
   const verificationService = new VerificationService({ config, logger: staffLogger });
   const welcomeService = new WelcomeService({
     config: { welcomeChannelId: config.welcomeChannelId, tamuRoleId: config.tamuRoleId },
-    logger: staffLogger,
     views: new WelcomeViews({ verifyChannelId: config.verifyChannelId }),
   });
   const invites = new InviteTracker();
