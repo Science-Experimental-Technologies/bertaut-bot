@@ -9,7 +9,7 @@ Bot Discord untuk komunitas **BERTAUT**. Codebase BERTAUT/Pokowi dengan fitur mo
 dan infrastruktur baru. Dua peran:
 
 - **Moderasi**: panel tiket (`ticket-panel`), verifikasi (`verification-panel`), welcome,
-  auto-Guest, dan invite tracker.
+  goodbye, auto-Guest, dan invite tracker.
 - **Pokowi**: persona chat Gen-Z di `#general` (`1520347001043157062`), dipanggil dengan
   prefix `Pokowi`, cooldown 10 detik.
 
@@ -31,7 +31,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 | `src/features/system/` | embed ping, server-info, info |
 | `src/commands/` | 6 slash command Sapphire, semua `StaffOnly` |
 | `src/interaction-handlers/` | 5 tombol tiket/verifikasi (base class + registry di `src/core/`) |
-| `src/listeners/` | ready, messageCreate (Pokowi), channelDelete (tiket), denied, error |
+| `src/listeners/` | ready, messageCreate (Pokowi), guildMemberAdd/Remove (welcome/goodbye), inviteCreate/Delete, channelDelete (tiket), denied, error |
 | `src/shared/` | theme, ids, embed/component kit, reply, staff logger, access |
 | `deploy/opencode/agent/pokowi.md` | agent OpenCode (tools semua `false`) |
 | `setup.sh` | setup/repair VPS satu perintah |

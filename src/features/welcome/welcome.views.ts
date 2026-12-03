@@ -21,10 +21,32 @@ export class WelcomeViews {
       verifyLine(this.channels.verifyChannelId),
     ].join('\n');
 
-    const embed_ = new EmbedBuilder()
-      .setColor(colors.brand)
-      .setTitle('Welcome to BERTAUT')
-      .setDescription(description);
+    return this.withIcon(
+      new EmbedBuilder()
+        .setColor(colors.brand)
+        .setTitle('Welcome to BERTAUT')
+        .setDescription(description),
+      member,
+    );
+  }
+
+  goodbye(member: GuildMember): EmbedBuilder {
+    const description = [
+      `Goodbye <@${member.id}>! Thanks for being part of **BERTAUT**.`,
+      '',
+      `We are now **#${member.guild.memberCount}** members.`,
+    ].join('\n');
+
+    return this.withIcon(
+      new EmbedBuilder()
+        .setColor(colors.muted)
+        .setTitle('Goodbye from BERTAUT')
+        .setDescription(description),
+      member,
+    );
+  }
+
+  private withIcon(embed_: EmbedBuilder, member: GuildMember): EmbedBuilder {
     const icon = member.guild.iconURL({ size: 256 });
 
     if (icon) {

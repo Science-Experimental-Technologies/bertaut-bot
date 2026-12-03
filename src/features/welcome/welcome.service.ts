@@ -22,6 +22,10 @@ export interface WelcomeResult {
   welcomed: boolean;
 }
 
+export interface GoodbyeResult {
+  goodbye: boolean;
+}
+
 export class WelcomeService {
   constructor(private readonly deps: WelcomeServiceDeps) {}
 
@@ -80,5 +84,36 @@ export class WelcomeService {
       .catch(() => {});
 
     return { roleGranted, welcomed };
+  }
+
+  async handleLeave(member: GuildMember): Promise<GoodbyeResult> {
+    if (member.user.bot) {
+      return { goodbye: false };
+    }
+
+    const { config, logger, views } = this.deps;
+    let goodbye = false;
+
+    if (config.welcomeChannelId) {
+      const channel = await member.guild.channels.fetch(config.welcomeChannelId).catch(() => null);
+
+      if (channel?.isTextBased() && channel.isSendable()) {
+        try {
+          await channel.send({ embeds: [views.goodbye(member)] });
+          goodbye = true;
+        } catch {
+          goodbye = false;
+        }
+      }
+    }
+
+    await logger
+      .log('👋 Member keluar', `<@${member.id}> keluar dari server.`, [
+        { name: 'Member', value: member.user.tag, inline: true },
+        { name: 'Sisa member', value: String(member.guild.memberCount), inline: true },
+      ])
+      .catch(() => {});
+
+    return { goodbye };
   }
 }

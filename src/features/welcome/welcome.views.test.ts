@@ -41,3 +41,23 @@ test('welcome tanpa channel verifikasi dan icon tetap rapi', () => {
   assert.match(data.description ?? '', /verify your membership to access the community/);
   assert.equal(data.thumbnail, undefined);
 });
+
+test('goodbye embed memuat mention, jumlah member, dan icon', () => {
+  const views = new WelcomeViews({ verifyChannelId: 'verify' });
+  const data = views.goodbye(member()).toJSON();
+
+  assert.equal(data.title, 'Goodbye from BERTAUT');
+  assert.equal(
+    data.description,
+    [
+      'Goodbye <@42>! Thanks for being part of **BERTAUT**.',
+      '',
+      'We are now **#12** members.',
+    ].join('\n'),
+  );
+  assert.equal(data.thumbnail?.url, 'https://cdn.example/icon.png');
+  assert.equal(data.color, 0x95a5a6);
+  assert.equal(data.fields, undefined);
+  assert.equal(data.footer, undefined);
+  assert.equal(data.timestamp, undefined);
+});
