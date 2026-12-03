@@ -30,7 +30,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 | `src/features/chat/` | Pokowi service, prompt/persona, logic, status embed |
 | `src/features/chat/clients/` | OpenCode CLI, OpenAI-compatible, fallback chain, env allowlist |
 | `src/features/system/` | embed ping, server-info, info |
-| `src/commands/` | 6 slash command Sapphire, semua `StaffOnly` |
+| `src/commands/` | 6 slash command Sapphire, semua `StaffOnly` dan hanya bisa dipakai di kategori Staff |
 | `src/interaction-handlers/` | 5 tombol tiket/verifikasi (base class + registry di `src/core/`) |
 | `src/listeners/` | ready, messageCreate (Pokowi), guildMemberAdd/Remove (welcome/goodbye/member count), inviteCreate/Delete, channelDelete (tiket), denied, error |
 | `src/shared/` | theme, ids, embed/component kit, reply, staff logger, access |
@@ -42,7 +42,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 ## Perintah
 
 ```bash
-npm test                 # tsx --test "src/**/*.test.ts"  (133 test)
+npm test                 # tsx --test "src/**/*.test.ts"  (137 test)
 npm run test:integration # tsx --test "src/**/*.itest.ts" (5 test, spawn OpenCode fixture)
 npm run typecheck
 npm run build
@@ -56,6 +56,8 @@ npm run dev        # tsx src/index.ts
 
 - `src/config/schema.ts` satu-satunya pembaca `process.env`: zod, gagal cepat dengan
   daftar nama variabel, tidak pernah mencetak nilai.
+- `COMMAND_CATEGORY_ID` (default kategori Staff `1543501888622829649`) membatasi semua
+  command `StaffOnly`; command di luar kategori itu ditolak secara ephemeral.
 - Child OpenCode hanya menerima allowlist dari
   `src/features/chat/clients/opencode-env.ts`, bukan seluruh env; token Discord dan
   API key tidak ikut ke proses anak.

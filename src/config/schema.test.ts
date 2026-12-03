@@ -30,6 +30,7 @@ test('mengisi default dan melakukan coerce angka', () => {
 
   assert.equal(config.pokowiCooldownMs, 5000);
   assert.equal(config.commandRoleId, '1520346967874473995');
+  assert.equal(config.commandCategoryId, '1543501888622829649');
   assert.deepEqual(config.staffRoleIds, ['1520346966125711390']);
 });
 

@@ -69,6 +69,7 @@ const envSchema = z
     TICKET_STAFF_ROLE_IDS: idList(DEFAULT_STAFF_ROLE_IDS),
     TICKET_STAFF_PING_ROLE_IDS: idList(DEFAULT_STAFF_PING_ROLE_IDS),
     COMMAND_ROLE_ID: text('1520346967874473995'),
+    COMMAND_CATEGORY_ID: text('1543501888622829649'),
 
     VERIFY_CHANNEL_ID: text('1520346994470686801'),
     VERIFY_ROLE_ID: text('1520346871787425792'),
@@ -153,6 +154,7 @@ const envSchema = z
     staffRoleIds: c.TICKET_STAFF_ROLE_IDS,
     staffPingRoleIds: c.TICKET_STAFF_PING_ROLE_IDS,
     commandRoleId: c.COMMAND_ROLE_ID,
+    commandCategoryId: c.COMMAND_CATEGORY_ID,
     dataDir: c.DATA_DIR,
     pokowiEnabled: c.POKOWI_ENABLED,
     pokowiChannelId: c.POKOWI_CHANNEL_ID?.trim() || c.GENERAL_CHANNEL_ID,

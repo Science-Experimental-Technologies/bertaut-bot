@@ -1,7 +1,7 @@
 import { AllFlowsPrecondition, type Command, type Precondition } from '@sapphire/framework';
 import type { ChatInputCommandInteraction } from 'discord.js';
 import { currentClient } from '../client';
-import { hasStaffRole, STAFF_DENIED_MESSAGE } from '../shared/access';
+import { staffCommandDenial } from '../shared/access';
 
 declare module '@sapphire/framework' {
   interface Preconditions {
@@ -15,10 +15,16 @@ export class StaffOnly extends AllFlowsPrecondition {
     _command: Command,
     _context: Precondition.Context,
   ): Precondition.Result {
-    const roleIds = memberRoleIds(interaction);
+    const config = currentClient().config;
+    const denial = staffCommandDenial(
+      memberRoleIds(interaction),
+      interaction.channel,
+      config.commandRoleId,
+      config.commandCategoryId,
+    );
 
-    if (!hasStaffRole(roleIds, currentClient().config.commandRoleId)) {
-      return this.error({ message: STAFF_DENIED_MESSAGE });
+    if (denial) {
+      return this.error({ message: denial });
     }
 
     return this.ok();

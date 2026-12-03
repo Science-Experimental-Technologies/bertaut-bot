@@ -20,6 +20,7 @@ export class BotConfig {
   readonly staffRoleIds: string[];
   readonly staffPingRoleIds: string[];
   readonly commandRoleId: string;
+  readonly commandCategoryId: string;
   readonly dataDir: string;
   readonly pokowiEnabled: boolean;
   readonly pokowiChannelId: string;
@@ -65,6 +66,7 @@ export class BotConfig {
     this.staffRoleIds = parsed.staffRoleIds;
     this.staffPingRoleIds = parsed.staffPingRoleIds;
     this.commandRoleId = parsed.commandRoleId;
+    this.commandCategoryId = parsed.commandCategoryId;
     this.dataDir = parsed.dataDir;
     this.pokowiEnabled = parsed.pokowiEnabled;
     this.pokowiChannelId = parsed.pokowiChannelId;
