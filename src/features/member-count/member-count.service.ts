@@ -161,7 +161,7 @@ export class MemberCountService {
   }
 
   private nameFor(guild: Guild): string {
-    return `${NAME_PREFIX} ${guild.memberCount}`;
+    return `${NAME_PREFIX} ${guild.memberCount.toLocaleString('id-ID')}`;
   }
 
   private now(): number {

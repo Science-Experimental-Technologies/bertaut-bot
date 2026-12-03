@@ -83,6 +83,16 @@ test('ensure mengganti nama channel yang sudah ada', async () => {
   assert.equal(creates.length, 0);
 });
 
+test('nama channel memakai pemisah ribuan', async () => {
+  const names: string[] = [];
+  const channel = fakeChannel('members', 'Members: 1.000', names);
+  const { guild } = fakeGuild({ memberCount: 1234, channels: [channel] });
+
+  await makeService({ channelId: 'members' }, { now: () => 600_000 }).ensure(guild);
+
+  assert.deepEqual(names, ['Members: 1.234']);
+});
+
 test('ensure menemukan channel berdasarkan prefix kalau ID kosong', async () => {
   const names: string[] = [];
   const channel = fakeChannel('members', 'Members: 10', names);
