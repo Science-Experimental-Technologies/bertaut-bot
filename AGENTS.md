@@ -40,7 +40,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 ## Perintah
 
 ```bash
-npm test           # tsx --test "src/**/*.test.ts"  (117 test)
+npm test           # tsx --test "src/**/*.test.ts"  (123 test)
 npm run typecheck
 npm run build
 npm run lint
