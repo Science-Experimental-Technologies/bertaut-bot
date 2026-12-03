@@ -100,6 +100,40 @@ systemctl --user restart bertaut-bot.service
 journalctl --user -u bertaut-bot.service -n 100 --no-pager
 ```
 
+## Auto-update (systemd timer)
+
+Pasang sekali:
+
+```bash
+cd ~/bertaut-bot
+./setup.sh --with-autoupdate
+```
+
+Timer `bertaut-update.timer` mengecek `origin/master` tiap 5 menit. `fetchs.sh` hanya
+menjalankan `setup.sh` kalau SHA remote berbeda dari deploy sukses terakhir; tidak pernah
+membuang perubahan lokal, dan skip kalau branch bukan `master` atau detached HEAD.
+
+State di `~/.config/bertaut-bot`:
+
+- `last-success` — commit yang terakhir sukses.
+- `last-attempt`, `fail-count`, `next-attempt` — backoff setelah gagal.
+- `autoupdate.disabled` — pause manual.
+- `update.lock` — mencegah dua update bersamaan.
+
+Operasional:
+
+```bash
+systemctl --user status bertaut-update.timer
+journalctl --user -u bertaut-update.service -n 50 --no-pager
+touch ~/.config/bertaut-bot/autoupdate.disabled   # pause
+rm ~/.config/bertaut-bot/autoupdate.disabled      # resume
+./setup.sh --check                                # status autoupdate
+```
+
+Kalau deploy gagal, service tetap menjalankan build lama dan `last-success` tidak berubah;
+percobaan berikutnya memakai backoff. Rollback otomatis hanya kalau service mati dan HEAD
+sudah pindah. Setelah 5 kegagalan berturut-turut timer pause sendiri.
+
 ## Penting: satu instance saja
 
 Jangan jalankan bot VPS dan bot lokal bersamaan — dua koneksi Discord = balasan dobel. Saat ini bot VPS yang aktif; bot lokal harus dimatikan.

@@ -34,6 +34,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 | `src/listeners/` | ready, messageCreate (Pokowi), guildMemberAdd/Remove (welcome/goodbye), inviteCreate/Delete, channelDelete (tiket), denied, error |
 | `src/shared/` | theme, ids, embed/component kit, reply, staff logger, access |
 | `deploy/opencode/agent/pokowi.md` | agent OpenCode (tools semua `false`) |
+| `deploy/instabox/` | `fetchs.sh` auto-update + unit systemd + test harness |
 | `setup.sh` | setup/repair VPS satu perintah |
 | `DEPLOY.md` | panduan deploy, riwayat uji, catatan keamanan |
 
@@ -46,6 +47,7 @@ npm run typecheck
 npm run build
 npm run lint
 npm run format:check
+bash deploy/instabox/fetchs.test.sh  # test auto-update (temp repo + fake setup/systemctl)
 npm run dev        # tsx src/index.ts
 ```
 
@@ -107,6 +109,11 @@ Deploy perubahan:
 git push origin master
 ssh ... 'cd /data/home/bertaut-bot && git pull --ff-only && bash setup.sh'
 ```
+
+Auto-update: `./setup.sh --with-autoupdate` memasang `bertaut-update.timer` yang
+mengecek `origin/master` tiap 5 menit dan menjalankan `setup.sh` hanya kalau commit
+berubah. State di `~/.config/bertaut-bot`; pause dengan `autoupdate.disabled`, cek
+dengan `./setup.sh --check` atau `journalctl --user -u bertaut-update.service`.
 
 ## Keepalive Instabox
 

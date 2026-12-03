@@ -1,0 +1,16 @@
+[Unit]
+Description=BERTAUT auto-update
+Documentation=file://@APP_DIR@/DEPLOY.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=@APP_DIR@
+Environment=APP_DIR=@APP_DIR@
+Environment=SERVICE_NAME=@SERVICE_NAME@
+Environment=BRANCH=@BRANCH@
+ExecStart=/usr/bin/env bash @APP_DIR@/deploy/instabox/fetchs.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=75min

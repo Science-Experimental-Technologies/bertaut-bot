@@ -6,6 +6,7 @@
 #   ./setup.sh --no-start       update + build + install unit, do not start
 #   ./setup.sh --check          read-only health check
 #   ./setup.sh --with-opencode  install/upgrade OpenCode CLI to v2
+#   ./setup.sh --with-autoupdate install/refresh the 5-minute auto-update timer
 #   ./setup.sh --force          discard tracked changes before pulling
 #   ./setup.sh --ref <ref>      deploy a specific git ref (default: master)
 #
@@ -42,6 +43,7 @@ export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNT
 DO_START=1
 DO_CHECK=0
 WITH_OPENCODE=0
+WITH_AUTOUPDATE=0
 FORCE=0
 ASKPASS=""
 
@@ -51,7 +53,7 @@ die()  { printf '[setup] ERROR: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
 usage() {
-  sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [ $# -gt 0 ]; do
@@ -59,6 +61,7 @@ while [ $# -gt 0 ]; do
     --no-start) DO_START=0 ;;
     --check) DO_CHECK=1 ;;
     --with-opencode) WITH_OPENCODE=1 ;;
+    --with-autoupdate) WITH_AUTOUPDATE=1 ;;
     --force) FORCE=1 ;;
     --ref) REF="${2:?--ref butuh nilai}"; shift ;;
     -h|--help) usage; exit 0 ;;
@@ -376,6 +379,39 @@ EOF
   systemctl --user daemon-reload
 }
 
+install_autoupdate() {
+  local src="$APP_DIR/deploy/instabox"
+  local service="$UNIT_DIR/bertaut-update.service"
+  local timer="$UNIT_DIR/bertaut-update.timer"
+
+  [ -f "$src/bertaut-update.service" ] || die "missing $src/bertaut-update.service"
+  [ -f "$src/bertaut-update.timer" ] || die "missing $src/bertaut-update.timer"
+  [ -f "$src/fetchs.sh" ] || die "missing $src/fetchs.sh"
+
+  mkdir -p "$UNIT_DIR"
+  chmod 0755 "$src/fetchs.sh" 2>/dev/null || true
+
+  sed \
+    -e "s|@APP_DIR@|$APP_DIR|g" \
+    -e "s|@SERVICE_NAME@|$SERVICE_NAME|g" \
+    -e "s|@BRANCH@|$BRANCH|g" \
+    "$src/bertaut-update.service" > "$service"
+  sed \
+    -e "s|@APP_DIR@|$APP_DIR|g" \
+    -e "s|@SERVICE_NAME@|$SERVICE_NAME|g" \
+    -e "s|@BRANCH@|$BRANCH|g" \
+    "$src/bertaut-update.timer" > "$timer"
+
+  systemctl --user daemon-reload
+
+  if [ "$DO_START" -eq 1 ]; then
+    systemctl --user enable --now bertaut-update.timer
+    log "Auto-update timer enabled (every 5 min)."
+  else
+    log "Auto-update units installed but timer not started (--no-start)."
+  fi
+}
+
 check() {
   local rc=0 key value provider bin
   have node || { warn "node not found"; rc=1; }
@@ -432,6 +468,18 @@ check() {
     warn "service: inactive"
   fi
 
+  if systemctl --user is-enabled bertaut-update.timer >/dev/null 2>&1; then
+    log "autoupdate: enabled"
+  else
+    log "autoupdate: disabled"
+  fi
+
+  if systemctl --user is-active bertaut-update.timer >/dev/null 2>&1; then
+    log "autoupdate: active"
+  else
+    log "autoupdate: inactive"
+  fi
+
   return "$rc"
 }
 
@@ -474,6 +522,11 @@ main() {
   fi
 
   write_unit
+
+  if [ "$WITH_AUTOUPDATE" -eq 1 ] || systemctl --user is-enabled bertaut-update.timer >/dev/null 2>&1; then
+    install_autoupdate
+  fi
+
   systemctl --user enable "$SERVICE_NAME"
 
   if [ "$DO_START" -eq 1 ]; then

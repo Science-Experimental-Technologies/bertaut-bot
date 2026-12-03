@@ -1,0 +1,11 @@
+[Unit]
+Description=Run BERTAUT auto-update every 5 minutes
+
+[Timer]
+OnActiveSec=2min
+OnUnitActiveSec=5min
+AccuracySec=1min
+Unit=bertaut-update.service
+
+[Install]
+WantedBy=timers.target
