@@ -145,12 +145,17 @@ test('menjaga indikator typing sampai balasan terkirim', async (t) => {
   const { sender } = makeSender();
   let typingCalls = 0;
   let finish: (value: string) => void = () => {};
+  let typingStarted: () => void = () => {};
   const pending = new Promise<string>((resolve) => {
     finish = resolve;
+  });
+  const started = new Promise<void>((resolve) => {
+    typingStarted = resolve;
   });
 
   sender.sendTyping = async () => {
     typingCalls += 1;
+    typingStarted();
   };
 
   const service = new PokowiService({
@@ -162,9 +167,7 @@ test('menjaga indikator typing sampai balasan terkirim', async (t) => {
 
   const running = service.handleMessage(makeMessage());
 
-  for (let i = 0; i < 5; i += 1) {
-    await Promise.resolve();
-  }
+  await started;
 
   assert.equal(typingCalls, 1);
 
