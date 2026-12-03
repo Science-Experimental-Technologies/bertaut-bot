@@ -1,37 +1,30 @@
-import { ButtonStyle, type Guild } from 'discord.js';
+import {
+  ButtonStyle,
+  ContainerBuilder,
+  SeparatorBuilder,
+  SeparatorSpacingSize,
+  TextDisplayBuilder,
+} from 'discord.js';
 import { button, row } from '../../shared/components.kit';
-import { embed } from '../../shared/embed.kit';
 import { ids } from '../../shared/ids';
+import { colors } from '../../shared/theme';
 
 export class VerificationViews {
-  constructor(private readonly supportChannelId: string) {}
-
-  panel(guild: Guild) {
-    const icon = guild.iconURL({ size: 256 });
-    const embed_ = embed(
-      'success',
-      '✅ Verifikasi BERTAUT',
-      [
-        '**Selamat datang di BERTAUT!**',
-        '',
-        'Klik tombol di bawah untuk mendapatkan role **Anggota** dan membuka akses ke channel komunitas.',
-        '',
-        '• Satu klik, langsung terverifikasi.',
-        '• Role Anggota membuka akses channel publik.',
-        `• Kalau ada kendala, buka ticket di <#${this.supportChannelId}>.`,
-      ].join('\n'),
-    );
-
-    if (icon) {
-      embed_.setThumbnail(icon);
-    }
-
-    return embed_;
+  panel(): ContainerBuilder {
+    return new ContainerBuilder()
+      .setAccentColor(colors.success)
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(
+          "**Verify to unlock NEXORA.**\nClick the button below to confirm you're human and get the Member role.",
+        ),
+      )
+      .addSeparatorComponents(
+        new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Large),
+      )
+      .addActionRowComponents(this.row());
   }
 
   row() {
-    return row(
-      button({ id: ids.verifyStart, label: 'Verifikasi', emoji: '✅', style: ButtonStyle.Success }),
-    );
+    return row(button({ id: ids.verifyStart, label: 'Verify', style: ButtonStyle.Success }));
   }
 }

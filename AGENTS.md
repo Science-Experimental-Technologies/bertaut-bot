@@ -5,11 +5,13 @@ langsung paham konteks tanpa menggali ulang.
 
 ## Ringkasan
 
-Bot Discord untuk komunitas BERTAUT. Dua peran:
+Bot Discord untuk **NEXORA OFFICIAL STORE**. Codebase tetap BERTAUT/Pokowi, dengan
+fitur moderasi dan infrastruktur dari NEXORA. Dua peran:
 
-- **Moderasi**: panel tiket (`ticket-panel`) dan verifikasi (`verification-panel`).
-- **Pokowi**: persona chat Gen-Z di `#💬｜general` (`1520347001043157062`), dipanggil
-  dengan prefix `Pokowi`, cooldown 10 detik.
+- **Moderasi**: panel tiket (`ticket-panel`), verifikasi (`verification-panel`), welcome,
+  auto-Guest, dan invite tracker.
+- **Pokowi**: persona chat Gen-Z di `#general` (`1577298313223348278`), dipanggil dengan
+  prefix `Pokowi`, cooldown 10 detik.
 
 Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 
@@ -23,6 +25,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 | `src/core/panel.manager.ts` | abstract panel `ensure()` (edit/send/force) |
 | `src/features/tickets/` | service, repo zod, views, panel manager |
 | `src/features/verification/` | service, views, panel manager |
+| `src/features/welcome/` | welcome service/views + invite tracker |
 | `src/features/chat/` | Pokowi service, prompt/persona, logic, status embed |
 | `src/features/chat/clients/` | OpenCode CLI, OpenAI-compatible, fallback chain, env allowlist |
 | `src/features/system/` | embed ping, server-info, info |
@@ -37,7 +40,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 ## Perintah
 
 ```bash
-npm test           # tsx --test "src/**/*.test.ts"  (95 test)
+npm test           # tsx --test "src/**/*.test.ts"  (117 test)
 npm run typecheck
 npm run build
 npm run lint
@@ -90,6 +93,7 @@ Kalau mengubah persona, ubah **kedua** file lalu jalankan `npm test`.
 ## Deployment
 
 - VPS: `ssh -p 2222 <user>@ssh.instabox.sh` (user & key tidak disimpan di repo)
+- Machine: `m_agrdwb6b4chgrcf7wgwp22huzq` (`bertaut`, free plan)
 - App: `/data/home/bertaut-bot`, `HOME=/data/home`, Node v22.23.3, OpenCode 2.4.2
 - Service: `systemctl --user {status,restart} bertaut-bot.service` (enabled, `Linger=yes`)
 - Env: `.env` (0600) di app dir; **jangan pernah mencetak isinya**
@@ -105,23 +109,22 @@ ssh ... 'cd /data/home/bertaut-bot && git pull --ff-only && bash setup.sh'
 
 ## Keepalive Instabox
 
-Sandbox di-suspend kalau idle 30 menit. `instabox-keepalive` memperpanjang activity
-lease tiap 180 s (TTL 300 s), terpasang di `/root/instabox-keepalive/` sebagai systemd
-unit `instabox-keepalive`.
+Sandbox di-suspend kalau idle 30 menit dan dipause saat max-run free plan habis.
+Keepalive sekarang berjalan sebagai Cloudflare Worker di luar mesin:
 
-- **Jangan jalankan `instabox logout`** — mencabut key yang dipakai keepalive.
-- Free plan punya batas max-run (mulai 120 menit, bisa naik sampai 480). **Rotasi di
-  dalam mesin dimatikan** (`INSTABOX_CYCLE=0`): saat suspend proses ikut membeku, jadi
-  rotasi internal tidak bisa resume dan pernah membuat mesin tidur 13 jam.
-- Watchdog eksternal: `.github/workflows/instabox-watchdog.yml` +
-  `scripts/instabox-watchdog.sh` (GitHub Actions). Resume kalau suspended; rotasi kalau
-  sisa maxRun ≤15 menit. Secret `INSTABOX_API_KEY`, variable `INSTABOX_MACHINE_ID`.
-- Karena cron GitHub tidak selalu mengirim run, timer VPS
-  `bertaut-watchdog-trigger.timer` (tiap 5 menit) memicu workflow yang sama sebelum
-  maxRun habis. Token classic PAT `repo` + `workflow` disimpan root-only di
-  `/etc/bertaut-watchdog.env` (0600), tidak pernah di repo/chat. Ini lapisan utama.
-- Repo publik → menit Actions tak terbatas; kalau di-private lagi, turunkan cron ke 30 menit.
-- Status: `sudo sh /root/instabox-keepalive/keepalive.sh --status`
+- Worker `bertaut-instabox-keepalive`, cron `*/5 * * * *`, source di
+  `deploy/cloudflare/keepalive/`, memakai package `instabox-24-hours`.
+- Worker melakukan `wake` saat mesin running (mencegah idle pause), `resume`/`start`
+  saat mesin berhenti, dan **preemptive suspend+resume** 10 menit sebelum max-run
+  (buffer `MAX_RUN_BUFFER_MINUTES=10`) supaya tidak masuk cooldown.
+- Secret Worker: `INSTABOX_API_KEY` (scope `machines:write`) dan `STATUS_TOKEN`
+  (Bearer untuk `GET /status`). Tidak ada key di repo.
+- Bot membaca status Worker lewat `KEEPALIVE_STATUS_URL` + `KEEPALIVE_STATUS_TOKEN`
+  di `.env` VPS; `/info` menampilkan state mesin, max-run, dan cooldown.
+- Deploy Worker: `cd deploy/cloudflare/keepalive && npm install && npx wrangler deploy`.
+- Free plan tetap punya jeda singkat (~4 detik) setiap ~2 jam saat cycle. Paid plan
+  (`autoSuspendAfterSeconds=0`, `maxRunMinutes=-1`) menghapus pause sepenuhnya.
+- Watchdog GitHub Actions dan timer VPS lama sudah dihapus.
 
 ## Discord MCP
 
@@ -133,24 +136,23 @@ placeholder `DISCORD_TOKEN`, `CLIENT_ID`, `GUILD_ID` lalu salin blok `mcp` ke
 `opencode.json` project. Selama placeholder belum diisi, server tidak akan connect.
 Jangan pernah commit token asli.
 
-Guild: **BERTAUT** `1400099555391045715` (55 member).
+Guild: **NEXORA OFFICIAL STORE** `1577298312397066376`.
 
 Channel penting:
 
 | Channel | ID |
 |---|---|
-| `#💬｜general` (Pokowi) | `1520347001043157062` |
-| `#✅｜verification` | `1520346994470686801` |
-| `#🎫｜support` | `1565414494627176629` |
-| `#📜｜staff-logs` | `1576140581980217354` |
-| `#📙｜rules` | `1520346970009501696` |
-| `#😂｜memes` | `1575492083035148308` |
-| `▸ bisik i` (voice) | `1520347110849908827` |
+| `#general` (Pokowi) | `1577298313223348278` |
+| `#✅｜verify` | `1577307079431954582` |
+| `#🎫｜ticket` | `1577307085409095741` |
+| `#📜｜staff-logs` | `1577307091939627149` |
+| `#👋｜welcome` | `1577339552945672254` |
+| Kategori `SUPPORT` | `1577307066177953924` |
+| Kategori `TICKETS` | `1577307072196771902` |
 
-Role penting: **Majesty** `1520346967874473995` (Administrator, akses command),
-**Moderator** `1520346966125711390` (Administrator), **Anggota**
-`1520346871787425792`, **Tamu** `1520346869681623100`,
-**Mesin** `1520346949411278979`.
+Role penting: **Majesty** `1577298606417907814` (Administrator, akses command),
+**Moderator** `1577306640992964699`, **Member** `1577306647313780806`,
+**Guest** `1577306652728885289`, role bot `1577306050934218877`.
 
 Tool yang sering dipakai: `list_guilds`, `list_channels`, `list_roles`, `list_members`,
 `get_member`, `get_channel_messages`, `search_messages` (hanya 100 pesan terakhir —
@@ -162,16 +164,15 @@ Aturan pakai:
   role/channel kecuali user memintanya secara eksplisit.
 - Pesan yang dikirim lewat MCP terlihat oleh member sungguhan; jangan pakai untuk tes
   iseng.
-- `▸ bisik i` `1520347110849908827` jangan disentuh.
+- Voice `General` `1577298313223348279` jangan disentuh tanpa alasan jelas.
 - Setelah deploy, verifikasi lewat MCP: command terdaftar, panel ada, channel benar.
 
 ## Aturan keras
 
 - Jangan pernah mencetak `.env`, token Discord, OAuth, atau API key.
 - Hanya **satu** instance bot. Kalau service VPS aktif, jangan jalankan bot lokal.
-- Pokowi hanya membalas di `#💬｜general` `1520347001043157062`; jangan sentuh
-  `▸ bisik i` `1520347110849908827`.
-- Slash command hanya untuk role **Majesty** `1520346967874473995` (runtime guard).
+- Pokowi hanya membalas di `#general` `1577298313223348278`.
+- Slash command hanya untuk role **Majesty** `1577298606417907814` (runtime guard).
 - **Jangan** memakai rotasi WARP, WarpGate, Tor, atau scan proxy publik dari sandbox
   ini — memicu abuse lock Instabox dan mematikan VPS berjam-jam.
 - Jangan commit `.env`, `data/` runtime, atau credential OpenCode.

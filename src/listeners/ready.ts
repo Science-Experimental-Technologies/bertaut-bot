@@ -7,6 +7,7 @@ export interface ReadyDependencies {
   ticketPanel: Pick<PanelManager, 'ensure'>;
   verificationPanel: Pick<PanelManager, 'ensure'>;
   tickets: { cleanupStale(guild: Guild): Promise<number> };
+  invites: { seed(guild: Guild): Promise<void> };
 }
 
 export type ReadyRunner = (deps: ReadyDependencies, guild: Guild) => Promise<void>;
@@ -25,6 +26,7 @@ export function createReadyRunner(): ReadyRunner {
 
     ran = true;
 
+    await deps.invites.seed(guild);
     await deps.ticketPanel.ensure(false);
     await deps.verificationPanel.ensure(false);
     await deps.tickets.cleanupStale(guild);
@@ -40,7 +42,10 @@ export class ReadyListener extends Listener {
 
   async run(): Promise<void> {
     const client = currentClient();
-    client.user?.setActivity('ngobrol di #general', { type: ActivityType.Watching });
+    client.user?.setPresence({
+      status: 'dnd',
+      activities: [{ name: 'NEXORA OFFICIAL STORE', type: ActivityType.Watching }],
+    });
     const guild = await client.guilds.fetch(client.config.guildId).catch(() => null);
 
     if (!guild) {
@@ -53,6 +58,7 @@ export class ReadyListener extends Listener {
         ticketPanel: client.services.panels.ticket,
         verificationPanel: client.services.panels.verification,
         tickets: client.services.tickets,
+        invites: client.services.invites,
       },
       guild,
     );

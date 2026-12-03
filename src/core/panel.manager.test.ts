@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Client, Guild, Message } from 'discord.js';
+import { MessageFlags } from 'discord.js';
 import { PanelManager, type PanelPayload } from './panel.manager';
 import type { PanelState, PanelStateStore } from '../features/tickets/panel.state';
 
@@ -13,7 +14,7 @@ interface Harness {
 
 class FakePanel extends PanelManager {
   protected buildPayload(): PanelPayload {
-    return { embeds: [], components: [] };
+    return { flags: MessageFlags.IsComponentsV2, components: [] };
   }
 }
 

@@ -1,0 +1,16 @@
+{
+  "name": "bertaut-instabox-keepalive",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "instabox-24-hours": "github:bayusetiawan42/instabox-24-hours"
+  },
+  "devDependencies": {
+    "wrangler": "^4.170.0"
+  }
+}

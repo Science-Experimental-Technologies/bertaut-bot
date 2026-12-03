@@ -1,0 +1,18 @@
+name = "bertaut-instabox-keepalive"
+main = "src/index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+INSTABOX_MACHINE_ID = "m_agrdwb6b4chgrcf7wgwp22huzq"
+# Pause+resume this many minutes before maxRunMinutes to reset the run without
+# a free-plan max-run cooldown.
+MAX_RUN_BUFFER_MINUTES = "10"
+
+# Secrets, set once with:
+#   npx wrangler secret put INSTABOX_API_KEY   # scope machines:write
+#   npx wrangler secret put STATUS_TOKEN       # bearer token for GET /status
+
+[triggers]
+crons = ["*/5 * * * *"]

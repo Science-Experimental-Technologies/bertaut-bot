@@ -18,6 +18,9 @@ import { PanelStateStore } from '../features/tickets/panel.state';
 import { TicketPanelManager } from '../features/tickets/ticket.panel.manager';
 import { VerificationPanelManager } from '../features/verification/verification.panel.manager';
 import { VerificationViews } from '../features/verification/verification.views';
+import { InviteTracker } from '../features/welcome/invite.tracker';
+import { WelcomeService } from '../features/welcome/welcome.service';
+import { WelcomeViews } from '../features/welcome/welcome.views';
 
 export interface PanelServices {
   ticket: TicketPanelManager;
@@ -27,6 +30,8 @@ export interface PanelServices {
 export interface Services {
   tickets: TicketService;
   verification: VerificationService;
+  welcome: WelcomeService;
+  invites: InviteTracker;
   pokowi: PokowiService;
   staffLogger: StaffLogger;
   panels: PanelServices;
@@ -54,6 +59,12 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
     views: ticketViews,
   });
   const verificationService = new VerificationService({ config, logger: staffLogger });
+  const welcomeService = new WelcomeService({
+    config: { welcomeChannelId: config.welcomeChannelId, tamuRoleId: config.tamuRoleId },
+    logger: staffLogger,
+    views: new WelcomeViews({ verifyChannelId: config.verifyChannelId }),
+  });
+  const invites = new InviteTracker();
 
   const openCode = new OpenCodeCliClient({
     bin: config.pokowiOpenCodeBin,
@@ -92,12 +103,14 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
     { name: 'verification', guildId: config.guildId, channelId: config.verifyChannelId },
     new PanelStateStore(path.join(config.dataDir, 'verification-panel.json')),
     client.logger,
-    new VerificationViews(config.ticketPanelChannelId),
+    new VerificationViews(),
   );
 
   return {
     tickets: ticketsService,
     verification: verificationService,
+    welcome: welcomeService,
+    invites,
     pokowi,
     staffLogger,
     panels: { ticket: ticketPanel, verification: verificationPanel },

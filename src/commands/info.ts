@@ -4,12 +4,8 @@ import { currentClient } from '../client';
 import {
   buildInfoEmbed,
   collectHostSnapshot,
-  collectKeepaliveState,
-  fetchWatchdogSnapshot,
+  fetchKeepaliveStatus,
 } from '../features/system/info.embed';
-
-const WATCHDOG_REPO = 'Science-Experimental-Technologies/bertaut-bot';
-const WATCHDOG_WORKFLOW = 'instabox-watchdog.yml';
 
 export class InfoCommand extends Command {
   public constructor(context: Command.LoaderContext, options: Command.Options) {
@@ -20,7 +16,7 @@ export class InfoCommand extends Command {
     registry.registerChatInputCommand((builder) =>
       builder
         .setName('info')
-        .setDescription('Info lengkap bot, host VPS, keepalive, dan watchdog')
+        .setDescription('Info bot, host VPS, keepalive Cloudflare, dan chat')
         .setDefaultMemberPermissions(8),
     );
   }
@@ -33,10 +29,9 @@ export class InfoCommand extends Command {
 
     const guild = interaction.client.guilds.cache.get(config.guildId);
 
-    const [host, keepalive, watchdog] = await Promise.all([
+    const [host, keepalive] = await Promise.all([
       collectHostSnapshot().catch(() => null),
-      collectKeepaliveState(config.keepaliveUnit),
-      fetchWatchdogSnapshot(WATCHDOG_REPO, WATCHDOG_WORKFLOW),
+      fetchKeepaliveStatus(config.keepaliveStatusUrl, config.keepaliveStatusToken),
     ]);
 
     const embed = buildInfoEmbed({
@@ -50,7 +45,6 @@ export class InfoCommand extends Command {
       },
       host,
       keepalive,
-      watchdog,
       discord: guild
         ? {
             members: guild.memberCount,

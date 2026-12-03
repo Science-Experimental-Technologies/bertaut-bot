@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { GatewayIntentBits, IntentsBitField } from 'discord.js';
+import { ActivityType, GatewayIntentBits, IntentsBitField } from 'discord.js';
 import { BotConfig } from './config/BotConfig';
 import { buildClientOptions, defaultGuildIds } from './client';
 
@@ -38,6 +38,14 @@ test('memindai pieces dari direktori sumber, bukan dist', () => {
 
 test('mendaftarkan command hanya ke guild produksi', () => {
   assert.deepEqual(defaultGuildIds(config), [config.guildId]);
+});
+
+test('presence dikirim sebagai dnd dengan activity NEXORA', () => {
+  const options = buildClientOptions(config);
+
+  assert.equal(options.presence?.status, 'dnd');
+  assert.equal(options.presence?.activities?.[0]?.name, 'NEXORA OFFICIAL STORE');
+  assert.equal(options.presence?.activities?.[0]?.type, ActivityType.Watching);
 });
 
 test('listener error bawaan Sapphire tetap aktif', () => {

@@ -1,4 +1,4 @@
-import type { Client, Guild } from 'discord.js';
+import { MessageFlags, type Client, type Guild } from 'discord.js';
 import {
   PanelManager,
   type PanelDescriptor,
@@ -21,8 +21,8 @@ export class TicketPanelManager extends PanelManager {
 
   protected buildPayload(guild: Guild): PanelPayload {
     return {
-      embeds: [this.views.panel(guild)],
-      components: [this.views.panelRow()],
+      flags: MessageFlags.IsComponentsV2,
+      components: [this.views.panel(guild)],
     };
   }
 }

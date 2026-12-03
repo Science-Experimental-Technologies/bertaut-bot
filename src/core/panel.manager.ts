@@ -1,16 +1,9 @@
-import {
-  ActionRowBuilder,
-  ButtonBuilder,
-  type Client,
-  EmbedBuilder,
-  type Guild,
-  type Message,
-} from 'discord.js';
+import { type Client, ContainerBuilder, type Guild, type Message, MessageFlags } from 'discord.js';
 import type { PanelStateStore } from '../features/tickets/panel.state';
 
 export interface PanelPayload {
-  embeds: EmbedBuilder[];
-  components: ActionRowBuilder<ButtonBuilder>[];
+  flags: MessageFlags.IsComponentsV2;
+  components: ContainerBuilder[];
 }
 
 export interface PanelDescriptor {

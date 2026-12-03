@@ -4,7 +4,7 @@ import {
   SapphireClient,
   SapphireClientOptions,
 } from '@sapphire/framework';
-import { Client, ClientOptions, GatewayIntentBits } from 'discord.js';
+import { ActivityType, Client, ClientOptions, GatewayIntentBits } from 'discord.js';
 import { BotConfig } from './config/BotConfig';
 import { createServices, Services } from './core/services';
 import { resolveLogLevel } from './shared/logger';
@@ -24,6 +24,10 @@ export function buildClientOptions(config: BotConfig): BertautClientOptions {
       GatewayIntentBits.MessageContent,
     ],
     logger: { level: resolveLogLevel(config.logLevel) },
+    presence: {
+      status: 'dnd',
+      activities: [{ name: 'NEXORA OFFICIAL STORE', type: ActivityType.Watching }],
+    },
     baseUserDirectory: __dirname,
   };
 }

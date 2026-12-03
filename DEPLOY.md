@@ -317,60 +317,40 @@ diulang.
 
 Yang benar: satu tunnel WARP + login akun OpenCode, lalu `POKOWI_PROVIDER=opencode`.
 
-## Keepalive Instabox (anti auto-suspend)
+## Keepalive Instabox (Cloudflare Worker)
 
-Sandbox di-suspend kalau idle 30 menit. `instabox-keepalive` memperpanjang *activity
-lease* lewat `https://api.instabox.sh`, jadi mesin tidak ikut tidur.
+Sandbox di-suspend kalau idle 30 menit dan dipause saat max-run free plan habis.
+Keepalive berjalan sebagai Cloudflare Worker di luar mesin, bukan timer di dalam VPS.
 
-- Terpasang di `/root/instabox-keepalive/`, systemd unit `instabox-keepalive`
-  (`active`, renew tiap 180 s, lease TTL 300 s).
-- Key yang dipakai: API key agent scope `machines:write`, tersimpan di
-  `/root/instabox-keepalive/.env` (0600) dan `~/.config/instabox/credentials.json` (0600).
-- **Jangan jalankan `instabox logout`** — itu mencabut key yang dipakai keepalive.
-  Kalau perlu login ulang, install ulang keepalive dengan key baru.
-- Cek status: `sudo sh /root/instabox-keepalive/keepalive.sh --status`
-- Uninstall: `sudo sh /root/instabox-keepalive/keepalive.sh uninstall`
-- **Rotasi di dalam mesin dimatikan** (`INSTABOX_CYCLE=0` di `.env`). Rotasi internal
-  berbahaya: saat mesin suspend, proses ikut membeku, jadi tidak ada yang men-trigger
-  `resume`. Ini pernah membuat mesin tidur 13 jam.
+- Machine: `m_agrdwb6b4chgrcf7wgwp22huzq` (`bertaut`, free plan).
+- Worker: `bertaut-instabox-keepalive`, source `deploy/cloudflare/keepalive/`,
+  cron `*/5 * * * *`, memakai package `instabox-24-hours`.
+- Perilaku:
+  - `running` → `wake` untuk mencatat aktivitas.
+  - `suspended` karena idle → `wake`; suspended manual → `resume`.
+  - `stopped`/`error` → `start`.
+  - 10 menit sebelum max-run → `suspend` lalu `resume` (preemptive cycle) agar tidak
+    masuk cooldown. Buffer diatur `MAX_RUN_BUFFER_MINUTES`, default 10.
+- Secret Worker: `INSTABOX_API_KEY` (scope `machines:write`) dan `STATUS_TOKEN`
+  (Bearer untuk `GET /status`). Tidak ada key di repo.
+- Deploy:
 
-## Watchdog eksternal (wajib)
+```bash
+cd deploy/cloudflare/keepalive
+npm install
+npx wrangler secret put INSTABOX_API_KEY
+npx wrangler secret put STATUS_TOKEN
+npx wrangler deploy
+```
 
-Mesin tidak bisa membangunkan dirinya sendiri setelah suspend. Karena itu ada
-watchdog di luar mesin, di repo ini juga: `.github/workflows/instabox-watchdog.yml`
-+ `scripts/instabox-watchdog.sh` (GitHub Actions, cron tiap 5 menit).
-
-- Kalau state bukan `running` → `POST /v1/machines/<id>/resume`, fallback `/start`.
-- Kalau sisa `maxRun` ≤ 15 menit → `suspend` lalu `resume` (rotasi terkendali,
-  downtime ±30 detik, tanpa kena cooldown 10 menit platform).
-- Kredensial: secret `INSTABOX_API_KEY` + variable `INSTABOX_MACHINE_ID`
-  (`m_agrckhxgz4cwwgb6gnd247lcam`). Tidak ada key di dalam repo.
-- Cek: `gh run list --repo Science-Experimental-Technologies/bertaut-bot --workflow instabox-watchdog.yml`
-- Paksa rotasi: `gh workflow run instabox-watchdog.yml -f force_cycle=true --repo Science-Experimental-Technologies/bertaut-bot`
-- **Repo ini publik**, jadi menit GitHub Actions tidak dibatasi dan cron bisa 5 menit.
-  Kalau repo dijadikan private lagi, cron harus diturunkan ke 30 menit (plan free
-  hanya 2.000 menit/bulan; cron 5 menit ≈ 8.640 menit/bulan).
-- Job `heartbeat` jalan di cron bulanan (`0 0 1 * *`) dan commit tanggal 1 supaya
-  GitHub tidak mematikan scheduled workflow setelah 60 hari tanpa aktivitas.
-
-### Pemicu cadangan dari VPS (bertaut-watchdog-trigger)
-
-Cron GitHub terbukti bisa berhenti mengirim scheduled run. Karena itu mesin juga
-menjalankan timer yang memicu workflow di atas sebelum `maxRun` habis.
-
-- Unit: `bertaut-watchdog-trigger.timer` (tiap 5 menit) + `.service` (oneshot root).
-- Script: `/usr/local/sbin/bertaut-watchdog-trigger.sh`, sumber di `deploy/instabox/`.
-- Env: `/etc/bertaut-watchdog.env` (0600, root) berisi repo/workflow/ref,
-  `ROTATE_BEFORE_MIN=25`, `RETRY_SECONDS=600`, `INSTABOX_MACHINE`, dan
-  `GITHUB_TOKEN` classic PAT scope `repo` + `workflow` (authorize SSO org).
-  Token tidak disimpan di repo dan tidak boleh dicetak.
-- Timer membaca state machine; kalau sisa `maxRun` ≤25 menit, timer dispatch
-  `instabox-watchdog.yml` dengan `force_cycle=true`; workflow melakukan
-  suspend+resume dari luar. Throttle 10 menit mencegah dispatch ganda.
-- Cek: `systemctl list-timers bertaut-watchdog-trigger.timer` dan
-  `journalctl -u bertaut-watchdog-trigger.service -n 20`.
-- Pasang ulang: copy tiga file ke VPS, `systemctl daemon-reload`, enable/start timer,
-  lalu isi `/etc/bertaut-watchdog.env` (jangan commit).
+- Status endpoint: `https://bertaut-instabox-keepalive.<subdomain>.workers.dev/status`
+  dengan header `Authorization: Bearer <STATUS_TOKEN>`.
+- Bot membaca endpoint lewat `KEEPALIVE_STATUS_URL` + `KEEPALIVE_STATUS_TOKEN` di
+  `.env` VPS (0600). `/info` menampilkan state mesin, max-run, auto-suspend, cooldown.
+- Cek log: `npx wrangler tail bertaut-instabox-keepalive`.
+- Free plan tetap punya jeda singkat (~4 detik) setiap ~2 jam saat cycle. Paid plan
+  (`autoSuspendAfterSeconds=0`, `maxRunMinutes=-1`) menghapus pause sepenuhnya.
+- Watchdog GitHub Actions dan timer VPS lama sudah dihapus; jangan dikembalikan.
 
 ## Keamanan
 

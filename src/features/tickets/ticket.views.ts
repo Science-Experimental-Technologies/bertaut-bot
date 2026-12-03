@@ -1,42 +1,64 @@
-import { ButtonStyle, type Guild, type GuildMember } from 'discord.js';
+import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ContainerBuilder,
+  SeparatorBuilder,
+  SeparatorSpacingSize,
+  SectionBuilder,
+  TextDisplayBuilder,
+  ThumbnailBuilder,
+  ButtonStyle,
+  type Guild,
+  type GuildMember,
+} from 'discord.js';
 import { button, row } from '../../shared/components.kit';
 import { embed } from '../../shared/embed.kit';
 import { ids } from '../../shared/ids';
+import { colors } from '../../shared/theme';
 
 export class TicketViews {
-  panel(guild: Guild) {
-    const icon = guild.iconURL({ size: 256 });
-    const embed_ = embed(
-      'primary',
-      '🎫 BERTAUT Support',
+  panel(guild: Guild): ContainerBuilder {
+    const text = new TextDisplayBuilder().setContent(
       [
-        '**Butuh bantuan?**',
+        '## NEXORA Support',
+        '**Need a helping hand?**',
         '',
-        'Buka ticket kalau ada pertanyaan, masalah, atau butuh bantuan staff.',
+        'Open a private ticket and tell our team what you need.',
         '',
-        '• Jelaskan masalahmu dengan jelas.',
-        '• Staff akan membalas secepatnya.',
-        '• Jangan buka ticket untuk hal yang bisa ditanyakan di channel publik.',
+        '• Order and payment help',
+        '• Bug reports and general support',
+        '',
+        'Want to buy? Use the store panel instead. One open ticket per member.',
       ].join('\n'),
     );
+    const icon = guild.iconURL({ size: 256 });
+    const container = new ContainerBuilder().setAccentColor(colors.brand);
 
     if (icon) {
-      embed_.setThumbnail(icon);
+      container.addSectionComponents(
+        new SectionBuilder()
+          .addTextDisplayComponents(text)
+          .setThumbnailAccessory(new ThumbnailBuilder().setURL(icon)),
+      );
+    } else {
+      container.addTextDisplayComponents(text);
     }
 
-    return embed_;
+    return container
+      .addSeparatorComponents(
+        new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Large),
+      )
+      .addActionRowComponents(this.panelRow());
   }
 
-  panelRow() {
-    return row(
-      button({ id: ids.ticketOpen, label: 'Buka Ticket', emoji: '🎫', style: ButtonStyle.Primary }),
-    );
+  panelRow(): ActionRowBuilder<ButtonBuilder> {
+    return row(button({ id: ids.ticketOpen, label: 'Open a ticket', style: ButtonStyle.Primary }));
   }
 
   ticket(member: GuildMember) {
     return embed(
       'primary',
-      '🎫 Ticket BERTAUT',
+      '🎫 Ticket NEXORA OFFICIAL STORE',
       [
         `Halo <@${member.id}>, ticket kamu sudah dibuat.`,
         '',

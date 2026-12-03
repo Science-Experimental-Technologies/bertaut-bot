@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BotConfig } from '../../config/BotConfig';
-import {
-  buildInfoEmbed,
-  collectKeepaliveState,
-  fetchWatchdogSnapshot,
-  InfoEmbedInput,
-} from './info.embed';
+import { buildInfoEmbed, fetchKeepaliveStatus, InfoEmbedInput } from './info.embed';
 
 const config = new BotConfig({
   DISCORD_TOKEN: 'test-token',
@@ -23,7 +18,7 @@ function input(overrides: Partial<InfoEmbedInput> = {}): InfoEmbedInput {
     config,
     bot: { uptimeMs: 7_265_000, memoryMb: 84, pingMs: 41, guilds: 1, commands: 6 },
     host: {
-      hostname: 'instabox-bertaut',
+      hostname: 'instabox-nexora',
       platform: 'linux',
       arch: 'x64',
       uptimeSec: 43_200,
@@ -33,14 +28,21 @@ function input(overrides: Partial<InfoEmbedInput> = {}): InfoEmbedInput {
       diskUsedGb: 4.1,
       diskTotalGb: 20,
     },
-    keepalive: 'active',
-    watchdog: {
-      repo: 'Science-Experimental-Technologies/bertaut-bot',
-      workflow: 'instabox-watchdog.yml',
-      status: 'completed',
-      conclusion: 'success',
-      updatedAt: 1_795_900_000_000,
-      htmlUrl: null,
+    keepalive: {
+      ok: true,
+      worker: 'nexora-instabox-keepalive',
+      cron: '*/5 * * * *',
+      checkedAt: 1_795_900_000_000,
+      machine: {
+        state: 'running',
+        free: true,
+        autoSuspendAfterSeconds: 1800,
+        maxRunMinutes: 120,
+        cooldownUntil: null,
+        autoSuspendedAt: null,
+        runStartedAt: '2026-12-02T05:41:13Z',
+      },
+      error: null,
     },
     discord: { members: 55, channels: 12, roles: 9, boosts: 2 },
     chat: {
@@ -62,7 +64,7 @@ function input(overrides: Partial<InfoEmbedInput> = {}): InfoEmbedInput {
   };
 }
 
-test('embed memuat status bot, server, host, keepalive, dan watchdog', () => {
+test('embed memuat status bot, server, host, worker, dan mesin', () => {
   const embed = buildInfoEmbed(input(), 1_795_900_060_000);
   const json = embed.toJSON();
   const names = (json.fields ?? []).map((field) => field.name);
@@ -71,78 +73,131 @@ test('embed memuat status bot, server, host, keepalive, dan watchdog', () => {
   assert.ok(names.includes('Bot'));
   assert.ok(names.includes('Server Discord'));
   assert.ok(names.includes('Host'));
-  assert.ok(names.includes('Keepalive'));
-  assert.ok(names.includes('Watchdog'));
+  assert.ok(names.includes('Cloudflare Worker'));
+  assert.ok(names.includes('Mesin Instabox'));
   assert.ok(names.includes('Provider'));
 
-  assert.match(values, /instabox-bertaut/);
+  assert.match(values, /instabox-nexora/);
   assert.match(values, /55 member/);
-  assert.match(values, /success/);
-  assert.match(values, /nvidia\/stepfun-ai\/step-5-preview/);
+  assert.match(values, /nexora-instabox-keepalive/);
+  assert.match(values, /running/);
+  assert.match(values, /max-run 120 menit/);
+  assert.match(values, /auto-suspend 30 menit/);
+  assert.equal(json.color, 0x57f287);
 });
 
-test('embed tetap rapi saat host, keepalive, dan watchdog tidak tersedia', () => {
+test('embed tetap rapi saat host, worker, dan server tidak tersedia', () => {
   const embed = buildInfoEmbed(
-    input({ host: null, keepalive: 'unknown', watchdog: null, discord: null }),
+    input({ host: null, keepalive: null, discord: null }),
     1_795_900_060_000,
   );
   const values = (embed.toJSON().fields ?? []).map((field) => field.value).join('\n');
 
   assert.match(values, /tidak tersedia/);
+  assert.match(values, /belum dikonfigurasi/);
   assert.doesNotMatch(values, /NaN|undefined|Infinity/);
 });
 
-test('fetchWatchdogSnapshot mengambil run terakhir', async () => {
-  const calls: string[] = [];
-  const fakeFetch = (async (url: string) => {
-    calls.push(url);
+test('embed menandai worker error dan cooldown', () => {
+  const embed = buildInfoEmbed(
+    input({
+      keepalive: {
+        ok: false,
+        worker: 'nexora-instabox-keepalive',
+        cron: '*/5 * * * *',
+        checkedAt: 1_795_900_000_000,
+        machine: {
+          state: 'suspended',
+          free: true,
+          autoSuspendAfterSeconds: 1800,
+          maxRunMinutes: 120,
+          cooldownUntil: '2026-12-02T07:50:00Z',
+          autoSuspendedAt: null,
+          runStartedAt: null,
+        },
+        error: { code: 'machine_cooldown' },
+      },
+    }),
+    1_795_900_060_000,
+  );
+  const values = (embed.toJSON().fields ?? []).map((field) => field.value).join('\n');
+
+  assert.match(values, /tidak sehat/);
+  assert.match(values, /machine_cooldown/);
+  assert.match(values, /suspended/);
+  assert.match(values, /cooldown s\.d\./);
+});
+
+test('fetchKeepaliveStatus mengirim token dan mem-parse status', async () => {
+  const calls: Array<{ url: string; init?: RequestInit }> = [];
+  const fakeFetch = (async (url: string, init?: RequestInit) => {
+    calls.push({ url, init });
     return {
       ok: true,
       status: 200,
       json: async () => ({
-        workflow_runs: [
-          {
-            status: 'completed',
-            conclusion: 'success',
-            updated_at: '2026-11-30T06:12:10Z',
-            html_url: 'https://example.test/run/1',
-          },
-        ],
+        ok: true,
+        worker: 'nexora-instabox-keepalive',
+        cron: '*/5 * * * *',
+        checkedAt: '2026-12-02T06:10:00Z',
+        machine: {
+          state: 'running',
+          free: true,
+          autoSuspendAfterSeconds: 1800,
+          maxRunMinutes: 120,
+          cooldownUntil: null,
+          autoSuspendedAt: null,
+          runStartedAt: '2026-12-02T05:41:13Z',
+        },
+        error: null,
       }),
     };
   }) as unknown as typeof fetch;
 
-  const snapshot = await fetchWatchdogSnapshot('owner/repo', 'watch.yml', fakeFetch);
+  const snapshot = await fetchKeepaliveStatus(
+    'https://example.test/status',
+    'secret-token',
+    fakeFetch,
+  );
 
-  assert.equal(snapshot?.status, 'completed');
-  assert.equal(snapshot?.conclusion, 'success');
-  assert.equal(snapshot?.updatedAt, Date.parse('2026-11-30T06:12:10Z'));
-  assert.match(
-    calls[0] ?? '',
-    /api\.github\.com\/repos\/owner\/repo\/actions\/workflows\/watch\.yml\/runs/,
+  assert.equal(snapshot?.ok, true);
+  assert.equal(snapshot?.machine?.state, 'running');
+  assert.equal(snapshot?.checkedAt, Date.parse('2026-12-02T06:10:00Z'));
+  assert.equal(
+    (calls[0]?.init?.headers as Record<string, string> | undefined)?.authorization,
+    'Bearer secret-token',
   );
 });
 
-test('fetchWatchdogSnapshot mengembalikan null saat request gagal', async () => {
+test('fetchKeepaliveStatus null saat URL kosong', async () => {
+  assert.equal(await fetchKeepaliveStatus('', 'secret-token'), null);
+});
+
+test('fetchKeepaliveStatus null saat jaringan gagal', async () => {
+  const failing = (async () => {
+    throw new Error('network down');
+  }) as unknown as typeof fetch;
+
+  assert.equal(await fetchKeepaliveStatus('https://example.test/status', '', failing), null);
+});
+
+test('fetchKeepaliveStatus melaporkan respons error worker', async () => {
   const failing = (async () => ({
     ok: false,
-    status: 500,
-    json: async () => ({}),
-  })) as unknown as typeof fetch;
-  const snapshot = await fetchWatchdogSnapshot('owner/repo', 'watch.yml', failing);
-
-  assert.equal(snapshot, null);
-});
-
-test('collectKeepaliveState memetakan keluaran systemctl', async () => {
-  const run = (output: string) => async () => output;
-
-  assert.equal(await collectKeepaliveState('instabox-keepalive', run('active\n')), 'active');
-  assert.equal(await collectKeepaliveState('instabox-keepalive', run('inactive\n')), 'inactive');
-  assert.equal(
-    await collectKeepaliveState('instabox-keepalive', async () => {
-      throw new Error('systemctl not found');
+    status: 502,
+    json: async () => ({
+      ok: false,
+      worker: 'nexora-instabox-keepalive',
+      cron: '*/5 * * * *',
+      checkedAt: '2026-12-02T06:10:00Z',
+      machine: null,
+      error: { code: 'upstream_error' },
     }),
-    'unknown',
-  );
+  })) as unknown as typeof fetch;
+
+  const snapshot = await fetchKeepaliveStatus('https://example.test/status', '', failing);
+
+  assert.equal(snapshot?.ok, false);
+  assert.equal(snapshot?.machine, null);
+  assert.deepEqual(snapshot?.error, { code: 'upstream_error' });
 });

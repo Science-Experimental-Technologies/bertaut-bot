@@ -10,7 +10,10 @@ export class BotConfig {
   readonly verifyChannelId: string;
   readonly verifyRoleId: string;
   readonly tamuRoleId: string;
+  readonly welcomeChannelId: string;
   readonly generalChannelId: string;
+  readonly keepaliveStatusUrl: string;
+  readonly keepaliveStatusToken: string;
   readonly staffRoleIds: string[];
   readonly staffPingRoleIds: string[];
   readonly commandRoleId: string;
@@ -49,7 +52,10 @@ export class BotConfig {
     this.verifyChannelId = parsed.verifyChannelId;
     this.verifyRoleId = parsed.verifyRoleId;
     this.tamuRoleId = parsed.tamuRoleId;
+    this.welcomeChannelId = parsed.welcomeChannelId;
     this.generalChannelId = parsed.generalChannelId;
+    this.keepaliveStatusUrl = parsed.keepaliveStatusUrl;
+    this.keepaliveStatusToken = parsed.keepaliveStatusToken;
     this.staffRoleIds = parsed.staffRoleIds;
     this.staffPingRoleIds = parsed.staffPingRoleIds;
     this.commandRoleId = parsed.commandRoleId;

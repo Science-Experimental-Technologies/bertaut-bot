@@ -29,8 +29,8 @@ test('mengisi default dan melakukan coerce angka', () => {
   });
 
   assert.equal(config.pokowiCooldownMs, 5000);
-  assert.equal(config.commandRoleId, '1520346967874473995');
-  assert.deepEqual(config.staffRoleIds, ['1520346967874473995', '1520346966125711390']);
+  assert.equal(config.commandRoleId, '1577298606417907814');
+  assert.deepEqual(config.staffRoleIds, ['1577306640992964699']);
 });
 
 test('angka tidak valid dilaporkan sebagai issue', () => {

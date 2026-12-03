@@ -1,17 +1,12 @@
-import { execFile } from 'node:child_process';
 import { statfs } from 'node:fs/promises';
 import os from 'node:os';
-import { promisify } from 'node:util';
 import { EmbedBuilder } from 'discord.js';
 import { BotConfig } from '../../config/BotConfig';
 import { PokowiChatStatus } from '../chat/pokowi.service';
 import { colors } from '../../shared/theme';
 
-const run = promisify(execFile);
 const MB = 1024 * 1024;
 const GB = 1024 * 1024 * 1024;
-
-export type KeepaliveState = 'active' | 'inactive' | 'unknown';
 
 export interface HostSnapshot {
   hostname: string;
@@ -25,13 +20,23 @@ export interface HostSnapshot {
   diskTotalGb: number | null;
 }
 
-export interface WatchdogSnapshot {
-  repo: string;
-  workflow: string;
-  status: string;
-  conclusion: string | null;
-  updatedAt: number | null;
-  htmlUrl: string | null;
+export interface KeepaliveMachine {
+  state: string;
+  free: boolean;
+  autoSuspendAfterSeconds: number | null;
+  maxRunMinutes: number | null;
+  cooldownUntil: string | null;
+  autoSuspendedAt: string | null;
+  runStartedAt: string | null;
+}
+
+export interface KeepaliveSnapshot {
+  ok: boolean;
+  worker: string;
+  cron: string;
+  checkedAt: number | null;
+  machine: KeepaliveMachine | null;
+  error: unknown;
 }
 
 export interface InfoEmbedInput {
@@ -44,8 +49,7 @@ export interface InfoEmbedInput {
     commands: number;
   };
   host: HostSnapshot | null;
-  keepalive: KeepaliveState;
-  watchdog: WatchdogSnapshot | null;
+  keepalive: KeepaliveSnapshot | null;
   discord: { members: number; channels: number; roles: number; boosts: number } | null;
   chat: PokowiChatStatus;
 }
@@ -81,70 +85,32 @@ export async function collectHostSnapshot(): Promise<HostSnapshot> {
   };
 }
 
-export async function collectKeepaliveState(
-  unit: string,
-  runner: (unit: string) => Promise<string> = systemctlIsActive,
-): Promise<KeepaliveState> {
-  try {
-    const output = (await runner(unit)).trim();
-
-    if (output === 'active') {
-      return 'active';
-    }
-
-    if (output === 'inactive' || output === 'failed' || output === 'deactivating') {
-      return 'inactive';
-    }
-
-    return 'unknown';
-  } catch {
-    return 'unknown';
-  }
-}
-
-export async function fetchWatchdogSnapshot(
-  repo: string,
-  workflow: string,
+export async function fetchKeepaliveStatus(
+  url: string,
+  token: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<WatchdogSnapshot | null> {
-  const url = `https://api.github.com/repos/${repo}/actions/workflows/${workflow}/runs?per_page=1`;
+): Promise<KeepaliveSnapshot | null> {
+  if (!url) {
+    return null;
+  }
 
   try {
     const response = await fetchImpl(url, {
-      headers: {
-        accept: 'application/vnd.github+json',
-        'user-agent': 'bertaut-bot',
-      },
+      headers: token ? { authorization: `Bearer ${token}` } : {},
       signal: AbortSignal.timeout(5_000),
     });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const body = (await response.json()) as {
-      workflow_runs?: Array<{
-        status?: string;
-        conclusion?: string | null;
-        updated_at?: string;
-        html_url?: string;
-      }>;
+    const body = (await response.json()) as Partial<KeepaliveSnapshot> & {
+      checkedAt?: string | null;
     };
-    const latest = body.workflow_runs?.[0];
-
-    if (!latest) {
-      return null;
-    }
-
-    const parsed = latest.updated_at ? Date.parse(latest.updated_at) : Number.NaN;
+    const checked = body.checkedAt ? Date.parse(body.checkedAt) : Number.NaN;
 
     return {
-      repo,
-      workflow,
-      status: latest.status ?? 'unknown',
-      conclusion: latest.conclusion ?? null,
-      updatedAt: Number.isFinite(parsed) ? parsed : null,
-      htmlUrl: latest.html_url ?? null,
+      ok: response.ok && body.ok === true,
+      worker: body.worker ?? 'nexora-instabox-keepalive',
+      cron: body.cron ?? '*/5 * * * *',
+      checkedAt: Number.isFinite(checked) ? checked : null,
+      machine: body.machine ?? null,
+      error: body.error ?? (response.ok ? null : `HTTP ${response.status}`),
     };
   } catch {
     return null;
@@ -152,14 +118,13 @@ export async function fetchWatchdogSnapshot(
 }
 
 export function buildInfoEmbed(input: InfoEmbedInput, now = Date.now()): EmbedBuilder {
-  const { config, bot, host, keepalive, watchdog, discord, chat } = input;
-  const healthy =
-    keepalive !== 'inactive' && (watchdog === null || watchdog.conclusion === 'success');
+  const { config, bot, host, keepalive, discord, chat } = input;
+  const healthy = keepalive?.ok === true && keepalive.machine !== null;
 
   const embed = new EmbedBuilder()
     .setColor(healthy ? colors.success : colors.warning)
-    .setTitle('🛰️ Info BERTAUT')
-    .setDescription('Ringkasan bot, host VPS, dan penjaga mesin.')
+    .setTitle('🛰️ Info NEXORA')
+    .setDescription('Ringkasan bot, host VPS, dan keepalive Cloudflare.')
     .addFields(
       {
         name: 'Bot',
@@ -213,25 +178,21 @@ export function buildInfoEmbed(input: InfoEmbedInput, now = Date.now()): EmbedBu
         inline: true,
       },
       {
-        name: 'Keepalive',
-        value: [
-          `unit \`${config.keepaliveUnit}\``,
-          keepalive === 'active'
-            ? '✅ active — lease diperpanjang'
-            : keepalive === 'inactive'
-              ? '❌ inactive — mesin bisa tidur'
-              : '— tidak tersedia',
-        ].join('\n'),
+        name: 'Cloudflare Worker',
+        value: keepalive
+          ? [
+              keepalive.ok
+                ? `✅ online · cron \`${keepalive.cron}\``
+                : `❌ tidak sehat${errorSuffix(keepalive.error)}`,
+              `\`${keepalive.worker}\``,
+              `dicek ${relative(keepalive.checkedAt, now)}`,
+            ].join('\n')
+          : '— belum dikonfigurasi',
         inline: true,
       },
       {
-        name: 'Watchdog',
-        value: watchdog
-          ? [
-              `${watchdogIcon(watchdog)} ${watchdog.conclusion ?? watchdog.status} · ${relative(watchdog.updatedAt, now)}`,
-              `\`${watchdog.workflow}\``,
-            ].join('\n')
-          : '— belum ada run / tidak terjangkau',
+        name: 'Mesin Instabox',
+        value: keepalive?.machine ? machineValue(keepalive.machine) : '— tidak tersedia',
         inline: true,
       },
       {
@@ -259,8 +220,50 @@ export function buildInfoEmbed(input: InfoEmbedInput, now = Date.now()): EmbedBu
   return embed;
 }
 
-function systemctlIsActive(unit: string): Promise<string> {
-  return run('systemctl', ['is-active', unit], { timeout: 3_000 }).then((result) => result.stdout);
+function machineValue(machine: KeepaliveMachine): string {
+  const icon =
+    machine.state === 'running'
+      ? '✅'
+      : machine.state === 'suspended'
+        ? '⏸️'
+        : machine.state === 'stopped'
+          ? '⏹️'
+          : machine.state === 'error'
+            ? '❌'
+            : '⚠️';
+  const maxRun =
+    machine.maxRunMinutes === null
+      ? '—'
+      : machine.maxRunMinutes < 0
+        ? 'unlimited'
+        : `${machine.maxRunMinutes} menit`;
+  const autoSuspend =
+    machine.autoSuspendAfterSeconds === null
+      ? '—'
+      : machine.autoSuspendAfterSeconds === 0
+        ? 'nonaktif'
+        : `${Math.round(machine.autoSuspendAfterSeconds / 60)} menit`;
+  const lines = [
+    `${icon} ${machine.state}${machine.free ? ' · free plan' : ''}`,
+    `max-run ${maxRun} · auto-suspend ${autoSuspend}`,
+  ];
+  const cooldown = machine.cooldownUntil ? Date.parse(machine.cooldownUntil) : Number.NaN;
+
+  if (Number.isFinite(cooldown)) {
+    lines.push(`cooldown s.d. <t:${Math.floor(cooldown / 1000)}:t>`);
+  }
+
+  return lines.join('\n');
+}
+
+function errorSuffix(error: unknown): string {
+  if (!error) {
+    return '';
+  }
+
+  const text = typeof error === 'string' ? error : JSON.stringify(error);
+
+  return ` · ${text.slice(0, 80)}`;
 }
 
 function modelChain(config: BotConfig): string[] {
@@ -279,18 +282,6 @@ function modelChain(config: BotConfig): string[] {
   }
 
   return chain.length > 0 ? chain : ['—'];
-}
-
-function watchdogIcon(snapshot: WatchdogSnapshot): string {
-  if (snapshot.conclusion === 'success') {
-    return '✅';
-  }
-
-  if (snapshot.conclusion === null && snapshot.status !== 'completed') {
-    return '⏳';
-  }
-
-  return '❌';
 }
 
 function percent(used: number, total: number): number {

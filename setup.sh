@@ -6,7 +6,6 @@
 #   ./setup.sh --no-start       update + build + install unit, do not start
 #   ./setup.sh --check          read-only health check
 #   ./setup.sh --with-opencode  install/upgrade OpenCode CLI to v2
-#   ./setup.sh --with-keepalive also install the sandbox keepalive timer
 #   ./setup.sh --force          discard tracked changes before pulling
 #   ./setup.sh --ref <ref>      deploy a specific git ref (default: master)
 #
@@ -21,8 +20,6 @@
 #   POKOWI_OPENCODE_PROXY=
 #   POKOWI_MODEL=...
 #   GITHUB_TOKEN=...                  optional HTTPS clone/pull
-#   KEEPALIVE_TARGET=user@host        required for --with-keepalive
-#   KEEPALIVE_PORT=22
 #
 # The script is idempotent. It never prints .env values.
 
@@ -44,7 +41,6 @@ export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNT
 
 DO_START=1
 DO_CHECK=0
-WITH_KEEPALIVE=0
 WITH_OPENCODE=0
 FORCE=0
 ASKPASS=""
@@ -55,14 +51,13 @@ die()  { printf '[setup] ERROR: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
 usage() {
-  sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-start) DO_START=0 ;;
     --check) DO_CHECK=1 ;;
-    --with-keepalive) WITH_KEEPALIVE=1 ;;
     --with-opencode) WITH_OPENCODE=1 ;;
     --force) FORCE=1 ;;
     --ref) REF="${2:?--ref butuh nilai}"; shift ;;
@@ -381,68 +376,6 @@ EOF
   systemctl --user daemon-reload
 }
 
-install_keepalive() {
-  local target="${KEEPALIVE_TARGET:-}" port="${KEEPALIVE_PORT:-22}"
-  [ -n "$target" ] || die "--with-keepalive requires KEEPALIVE_TARGET=user@host"
-
-  if [ ! -f "$HOME/.ssh/keepalive_ed25519" ]; then
-    ssh-keygen -t ed25519 -N "" -C "bertaut-keepalive" -f "$HOME/.ssh/keepalive_ed25519"
-  fi
-
-  mkdir -p "$HOME/.ssh"
-  touch "$HOME/.ssh/authorized_keys"
-  chmod 600 "$HOME/.ssh/authorized_keys"
-  grep -qF "$(cat "$HOME/.ssh/keepalive_ed25519.pub")" "$HOME/.ssh/authorized_keys" \
-    || cat "$HOME/.ssh/keepalive_ed25519.pub" >> "$HOME/.ssh/authorized_keys"
-
-  cat > "$APP_DIR/keepalive.sh" <<EOF
-#!/usr/bin/env bash
-set -euo pipefail
-SSH_KEY="\$HOME/.ssh/keepalive_ed25519"
-TARGET="$target"
-PORT="$port"
-LOG="$APP_DIR/keepalive.log"
-mkdir -p "\$(dirname "\$LOG")"
-if ssh -p "\$PORT" -i "\$SSH_KEY" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 "\$TARGET" "date -u +%FT%TZ" >/dev/null 2>&1; then
-  printf '%s keepalive ok\n' "\$(date -u +%FT%TZ)" >> "\$LOG"
-else
-  printf '%s keepalive FAILED\n' "\$(date -u +%FT%TZ)" >> "\$LOG"
-  exit 1
-fi
-tail -n 1000 "\$LOG" > "\$LOG.tmp" && mv "\$LOG.tmp" "\$LOG"
-EOF
-  chmod 700 "$APP_DIR/keepalive.sh"
-
-  cat > "$UNIT_DIR/bertaut-keepalive.service" <<EOF
-[Unit]
-Description=BERTAUT VPS keepalive via self SSH
-After=network-online.target
-
-[Service]
-Type=oneshot
-ExecStart=$APP_DIR/keepalive.sh
-EOF
-
-  cat > "$UNIT_DIR/bertaut-keepalive.timer" <<EOF
-[Unit]
-Description=Run BERTAUT VPS keepalive every 25 minutes
-
-[Timer]
-OnBootSec=2min
-OnUnitActiveSec=25min
-AccuracySec=1min
-Persistent=true
-Unit=bertaut-keepalive.service
-
-[Install]
-WantedBy=timers.target
-EOF
-
-  systemctl --user daemon-reload
-  systemctl --user enable --now bertaut-keepalive.timer
-  log "Keepalive timer enabled."
-}
-
 check() {
   local rc=0 key value provider bin
   have node || { warn "node not found"; rc=1; }
@@ -549,10 +482,6 @@ main() {
     systemctl --user --no-pager status "$SERVICE_NAME" || true
   else
     log "Service enabled but not started (--no-start)."
-  fi
-
-  if [ "$WITH_KEEPALIVE" -eq 1 ]; then
-    install_keepalive
   fi
 
   log "Done. App: $APP_DIR"
