@@ -124,6 +124,7 @@ Operasional:
 
 ```bash
 systemctl --user status bertaut-update.timer
+systemctl --user list-timers bertaut-update.timer
 journalctl --user -u bertaut-update.service -n 50 --no-pager
 touch ~/.config/bertaut-bot/autoupdate.disabled   # pause
 rm ~/.config/bertaut-bot/autoupdate.disabled      # resume
