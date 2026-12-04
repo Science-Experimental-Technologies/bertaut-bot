@@ -68,9 +68,13 @@ function makeMessage(
     referenceId?: string;
     referencedMessage?: Message;
     history?: Message[];
+    replyTargets?: Message[];
   } = {},
 ): Message {
   const history = new Map((options.history ?? []).map((message) => [message.id, message] as const));
+  const replyTargets = new Map(
+    (options.replyTargets ?? []).map((message) => [message.id, message] as const),
+  );
 
   return {
     id: options.id ?? 'msg-1',
@@ -87,7 +91,7 @@ function makeMessage(
       messages: {
         fetch: async (query?: string | { limit?: number; before?: string }) => {
           if (typeof query === 'string') {
-            const found = history.get(query);
+            const found = replyTargets.get(query) ?? history.get(query);
             if (!found) {
               throw new Error('Unknown Message');
             }
@@ -275,6 +279,31 @@ test('reply ke pesan bot memicu tanpa prefix dan membawa konteks', async () => {
     turns.some((turn) => turn.role === 'assistant' && turn.content === 'maksudnya malware?'),
   );
   assert.equal(turns.at(-1)?.content, 'tester: maksudnya?');
+});
+
+test('reply ke pesan bot lewat fetch pesan memicu balasan', async () => {
+  const { logger } = makeLogger();
+  const { sender } = makeSender();
+  const { ai, requests } = makeRecordingAi();
+  const botMessage = makeMessage({ id: 'bot-msg', content: 'maksudnya malware?' });
+  botMessage.author = { id: 'bot-1', bot: true, username: 'pokowi' } as Message['author'];
+
+  const service = new PokowiService({ config: makeConfig(), ai, logger, sender });
+
+  await service.handleMessage(
+    makeMessage({
+      content: 'maksudnya?',
+      referenceId: 'bot-msg',
+      replyTargets: [botMessage],
+    }),
+  );
+
+  assert.equal(requests.length, 1);
+  assert.ok(
+    requests[0].messages.some(
+      (turn) => turn.role === 'assistant' && turn.content === 'maksudnya malware?',
+    ),
+  );
 });
 
 test('reply ke pesan user lain tanpa prefix tidak memicu', async () => {
