@@ -1,10 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Cooldown, matchesPrefix, truncateForDiscord } from './pokowi.logic';
+import { Cooldown, matchesPrefix, matchesTrigger, truncateForDiscord } from './pokowi.logic';
 
-test('prefix hanya cocok di awal dan case-insensitive', () => {
+test('trigger teks hanya cocok di awal dan case-insensitive', () => {
+  assert.equal(matchesTrigger('pokowi halo', 'Pokowi', 'bot-1'), 'halo');
+  assert.equal(matchesTrigger('halo pokowi', 'Pokowi', 'bot-1'), null);
   assert.equal(matchesPrefix('pokowi halo', 'Pokowi'), 'halo');
-  assert.equal(matchesPrefix('halo pokowi', 'Pokowi'), null);
+});
+
+test('trigger mention hanya cocok di awal', () => {
+  assert.equal(matchesTrigger('<@bot-1> halo', 'Pokowi', 'bot-1'), 'halo');
+  assert.equal(matchesTrigger('<@!bot-1> halo', 'Pokowi', 'bot-1'), 'halo');
+  assert.equal(matchesTrigger('<@bot-1>halo', 'Pokowi', 'bot-1'), 'halo');
+  assert.equal(matchesTrigger('halo <@bot-1>', 'Pokowi', 'bot-1'), null);
+});
+
+test('trigger @Pokowi hanya cocok di awal', () => {
+  assert.equal(matchesTrigger('@pokowi halo', 'Pokowi', 'bot-1'), 'halo');
+  assert.equal(matchesTrigger('halo @pokowi', 'Pokowi', 'bot-1'), null);
 });
 
 test('potong 1900 karakter menyisakan elipsis', () => {
