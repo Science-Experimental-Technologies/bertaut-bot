@@ -43,7 +43,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 ## Perintah
 
 ```bash
-npm test                 # tsx --test "src/**/*.test.ts"  (153 test)
+npm test                 # tsx --test "src/**/*.test.ts"  (154 test)
 npm run test:integration # tsx --test "src/**/*.itest.ts" (5 test, spawn OpenCode fixture)
 npm run typecheck
 npm run build

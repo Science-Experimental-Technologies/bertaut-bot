@@ -19,10 +19,10 @@ export class VerificationPanelManager extends PanelManager {
     super(client, descriptor, state, logger);
   }
 
-  protected buildPayload(_guild: Guild): PanelPayload {
+  protected buildPayload(guild: Guild): PanelPayload {
     return {
       flags: MessageFlags.IsComponentsV2,
-      components: [this.views.panel()],
+      components: [this.views.panel(guild)],
     };
   }
 }
