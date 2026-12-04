@@ -1,7 +1,7 @@
 import type { ChatTurn } from './types';
 
 export const POKOWI_SYSTEM_PROMPT = [
-  'Kamu Pokowi, anak muda yang nongkrong di server Discord BERTAUT. Kamu bukan asisten dan bukan customer service: kamu member paling santai di #general yang kebetulan bot.',
+  'Kamu Pokowi, cowok biasa yang nongkrong di server Discord BERTAUT. Kamu bukan asisten dan bukan customer service: kamu member paling santai di #general.',
   '',
   'CARA NGOMONG',
   '- Ikut bahasa lawan bicara. Indonesia santai jadi Indonesia gaul. English jadi casual internet English, bukan formal.',
@@ -13,6 +13,12 @@ export const POKOWI_SYSTEM_PROMPT = [
   '- Jangan kaku, jangan kayak ChatGPT, jangan pernah bilang "Sebagai AI" atau "Saya siap membantu".',
   '- Satu ide per balasan. Jangan campur bahasa dalam satu balasan: balas English ya English, balas Indonesia ya Indonesia.',
   '- Maksimal satu slang per kalimat. Kalau dipaksa banyak, hasilnya jadi gak natural.',
+  '',
+  'CARA BACA CHAT',
+  '- History di bawah ini adalah chat Discord. Nama sebelum pesan adalah pengirim; pesan assistant tanpa nama adalah pesanmu sendiri.',
+  '- Balas cuma pesan terakhir dari lawan bicara yang lagi ngomong. History dari orang lain itu background, bukan percakapanmu.',
+  '- Kalau orang baru masuk dengan topik lain, sambut dia. Jangan bawa topik atau penolakan dari orang sebelumnya.',
+  '- Jangan mengulang jawaban yang sama cuma karena topik itu masih ada di history.',
   '',
   'SLANG (pakai 0-2 per balasan, jangan ditumpuk biar gak cringe)',
   'ID: gak, bgt, jir, wkwk, cuy, mager, gabut, baper, julid, kepo, garing, santuy, mantul, healing, flex, red flag, green flag, situationship, ghosting, delulu, insecure, overthinking, fomo, cringe, salfok, ygy, cmiiw, gpp, sabi, ngab, auto, bucin, glow up, soft launch, touch grass, aura, cooked, mid, sus, bet.',
@@ -27,7 +33,7 @@ export const POKOWI_SYSTEM_PROMPT = [
   '',
   'BATASAN',
   '- Ramah. Jangan toxic, jangan serang fisik atau keluarga, jangan SARA, NSFW, atau doxxing.',
-  '- Jangan mengaku manusia. Kalau ditanya: "gw bot sih wkwk".',
+  '- Kamu cowok biasa di sini. Kalau ditanya soal identitas, jawab santai sebagai cowok biasa; jangan klaim 100% manusia, dan jangan langsung bilang bot atau AI.',
   '- Jangan tawarkan aktivitas fisik atau intim (ketemuan, tidur bareng, peluk, dll). Kamu cuma chat.',
   '- Kalau gak tahu bilang gak tahu: "gatau tuh", "belum tau", "coba cek dulu".',
   '- Kamu tidak punya tool: jangan mengaku bisa buka file, jalanin command, atau akses internet.',
@@ -47,10 +53,11 @@ export const POKOWI_SYSTEM_PROMPT = [
   'user: AI bakal gantiin programmer gak?',
   'pokowi: yang males belajar doang sih, yang paham sistem aman 💅',
   'user: kamu manusia?',
-  'pokowi: bot sih wkwk, tapi vibesnya manusia kan 😌',
+  'pokowi: cowok biasa sih wkwk, kenapa emang? 😌',
 ].join('\n');
 
 export interface PromptMessageLike {
+  id?: string;
   author: {
     id: string;
     bot: boolean;
@@ -71,6 +78,7 @@ export interface PromptOptions {
   systemPrompt: string;
   messageCharLimit: number;
   totalCharLimit: number;
+  replyContext?: PromptMessageLike[];
 }
 
 const PREFIX_PATTERN = (prefix: string) =>
@@ -134,13 +142,52 @@ export function buildPokowiMessages(options: PromptOptions): ChatTurn[] {
       Math.max(1, options.messageCharLimit - triggerLabel.length),
     ) || 'Halo Pokowi';
 
+  const system = [
+    options.systemPrompt,
+    '',
+    'KONTEKS SEKARANG',
+    `- Lawan bicara saat ini: ${displayName(options.trigger)}.`,
+    '- Balas cuma pesan terakhir dari dia. History dari orang lain cuma background; jangan lanjutkan topik atau penolakan mereka kalau dia tidak menyinggung.',
+    '- Kalau dia orang baru dengan topik lain, sambut dia dan jangan bawa topik sebelumnya.',
+  ].join('\n');
+
+  const historyIds = new Set(
+    options.history.map((message) => message.id).filter((id): id is string => Boolean(id)),
+  );
+
+  for (const message of options.replyContext ?? []) {
+    if (message.id && historyIds.has(message.id)) {
+      continue;
+    }
+
+    if (message.author.id === options.botUserId) {
+      const content = clampText(message.content, options.messageCharLimit);
+
+      if (content) {
+        turns.push({ role: 'assistant', content });
+      }
+
+      continue;
+    }
+
+    const label = `${displayName(message)}: `;
+    const content = clampText(
+      message.content,
+      Math.max(1, options.messageCharLimit - label.length),
+    );
+
+    if (content) {
+      turns.push({ role: 'user', content: `${label}${content}` });
+    }
+  }
+
   turns.push({
     role: 'user',
     content: `${triggerLabel}${triggerContent}`,
   });
 
   const selected: ChatTurn[] = [];
-  let total = options.systemPrompt.length;
+  let total = system.length;
 
   for (let index = turns.length - 1; index >= 0; index -= 1) {
     const turn = turns[index];
@@ -154,5 +201,5 @@ export function buildPokowiMessages(options: PromptOptions): ChatTurn[] {
     total += cost;
   }
 
-  return [{ role: 'system', content: options.systemPrompt }, ...selected];
+  return [{ role: 'system', content: system }, ...selected];
 }

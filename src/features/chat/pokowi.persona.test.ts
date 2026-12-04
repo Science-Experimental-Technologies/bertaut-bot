@@ -38,3 +38,21 @@ test('agent prompt keeps every tool disabled', () => {
   assert.match(agent, /^---[\s\S]*mode: primary[\s\S]*---/);
   assert.match(agent, /"\*": false/);
 });
+
+test('prompt memakai persona cowok biasa, bukan bot', () => {
+  const prompt = POKOWI_SYSTEM_PROMPT.toLowerCase();
+
+  assert.match(prompt, /cowok biasa/);
+  assert.match(prompt, /jangan klaim 100% manusia/);
+  assert.doesNotMatch(prompt, /bot sih wkwk/);
+  assert.doesNotMatch(prompt, /jangan mengaku manusia/);
+});
+
+test('agent prompt memakai persona cowok biasa, bukan bot', () => {
+  const agent = readFileSync(agentPath, 'utf8').toLowerCase();
+
+  assert.match(agent, /cowok biasa/);
+  assert.match(agent, /jangan klaim 100% manusia/);
+  assert.doesNotMatch(agent, /bot sih wkwk/);
+  assert.doesNotMatch(agent, /jangan mengaku manusia/);
+});
