@@ -1,3 +1,4 @@
+import { matchesTrigger } from './pokowi.logic';
 import type { ChatTurn } from './types';
 
 export const POKOWI_SYSTEM_PROMPT = [
@@ -81,13 +82,6 @@ export interface PromptOptions {
   replyContext?: PromptMessageLike[];
 }
 
-const PREFIX_PATTERN = (prefix: string) =>
-  new RegExp(`^\\s*${escapeRegExp(prefix)}\\b[\\s,:.\\-–—]*`, 'i');
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 function clampText(value: string, limit: number): string {
   const text = value.replace(/\r\n/g, '\n').trim();
 
@@ -106,8 +100,8 @@ function displayName(message: PromptMessageLike): string {
   );
 }
 
-function stripPrefix(content: string, prefix: string): string {
-  return content.replace(PREFIX_PATTERN(prefix), '').trim();
+function stripPrefix(content: string, prefix: string, botUserId: string): string {
+  return matchesTrigger(content, prefix, botUserId) ?? content.trim();
 }
 
 export function buildPokowiMessages(options: PromptOptions): ChatTurn[] {
@@ -138,7 +132,7 @@ export function buildPokowiMessages(options: PromptOptions): ChatTurn[] {
   const triggerLabel = `${displayName(options.trigger)}: `;
   const triggerContent =
     clampText(
-      stripPrefix(options.trigger.content, options.prefix),
+      stripPrefix(options.trigger.content, options.prefix, options.botUserId),
       Math.max(1, options.messageCharLimit - triggerLabel.length),
     ) || 'Halo Pokowi';
 

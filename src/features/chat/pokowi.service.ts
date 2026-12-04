@@ -1,7 +1,7 @@
 import type { Message } from 'discord.js';
 import { FallbackChatClient } from './clients/fallback.client';
 import type { TierStats } from './clients/fallback.client';
-import { Cooldown, matchesPrefix, truncateForDiscord } from './pokowi.logic';
+import { Cooldown, matchesTrigger, truncateForDiscord } from './pokowi.logic';
 import { buildPokowiMessages, POKOWI_SYSTEM_PROMPT } from './pokowi.prompt';
 import type { PromptMessageLike } from './pokowi.prompt';
 import { RateLimitError } from './types';
@@ -115,7 +115,11 @@ export class PokowiService {
       return;
     }
 
-    if (matchesPrefix(message.content, config.pokowiPrefix) === null) {
+    const botUserId = message.client.user?.id ?? '';
+    const reply = await resolveReplyContext(message, botUserId);
+    const trigger = matchesTrigger(message.content, config.pokowiPrefix, botUserId);
+
+    if (trigger === null && !reply.isReplyToBot) {
       return;
     }
 
@@ -136,11 +140,12 @@ export class PokowiService {
       const messages = buildPokowiMessages({
         history,
         trigger: message,
-        botUserId: message.client.user?.id ?? '',
+        botUserId,
         prefix: config.pokowiPrefix,
         systemPrompt: POKOWI_SYSTEM_PROMPT,
         messageCharLimit: config.pokowiMessageCharLimit,
         totalCharLimit: config.pokowiTotalCharLimit,
+        replyContext: reply.messages,
       });
 
       const answer = await ai.complete({
@@ -191,6 +196,50 @@ export class PokowiService {
 
     await this.sender.sendMessage(message, content);
   }
+}
+
+function referencedMessageOf(message: Message): Message | null {
+  return (message as Message & { referencedMessage?: Message | null }).referencedMessage ?? null;
+}
+
+async function fetchMessage(message: Message, id: string): Promise<Message | null> {
+  if (!('messages' in message.channel)) {
+    return null;
+  }
+
+  return message.channel.messages.fetch(id).catch(() => null);
+}
+
+async function resolveReplyContext(
+  message: Message,
+  botUserId: string,
+): Promise<{ isReplyToBot: boolean; messages: PromptMessageLike[] }> {
+  const referenceId = message.reference?.messageId;
+
+  if (!referenceId) {
+    return { isReplyToBot: false, messages: [] };
+  }
+
+  const target = referencedMessageOf(message) ?? (await fetchMessage(message, referenceId));
+
+  if (!target || target.author.id !== botUserId) {
+    return { isReplyToBot: false, messages: [] };
+  }
+
+  const context: PromptMessageLike[] = [];
+  const parentId = target.reference?.messageId;
+
+  if (parentId) {
+    const parent = referencedMessageOf(target) ?? (await fetchMessage(target, parentId));
+
+    if (parent && parent.author.id !== botUserId) {
+      context.push(parent);
+    }
+  }
+
+  context.push(target);
+
+  return { isReplyToBot: true, messages: context };
 }
 
 async function fetchHistory(trigger: Message, memoryLimit: number): Promise<PromptMessageLike[]> {

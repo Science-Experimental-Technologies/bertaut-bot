@@ -4,11 +4,7 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-export function matchesTrigger(
-  content: string,
-  prefix: string,
-  botUserId: string,
-): string | null {
+export function matchesTrigger(content: string, prefix: string, botUserId: string): string | null {
   const triggers: string[] = [];
 
   if (botUserId) {

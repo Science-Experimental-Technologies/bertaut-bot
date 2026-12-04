@@ -67,6 +67,16 @@ test('reply context yang sudah ada di history tidak diduplikasi', () => {
   );
 });
 
+test('mention trigger tidak ikut ke prompt', () => {
+  const messages = buildPokowiMessages({
+    ...options,
+    history: [],
+    trigger: message('m2', 'user-b', 'budi', '<@bot-1> halo', 'Budi'),
+  });
+
+  assert.equal(messages.at(-1)?.content, 'Budi: halo');
+});
+
 test('history user lain tetap masuk sebagai background', () => {
   const messages = buildPokowiMessages({
     ...options,
