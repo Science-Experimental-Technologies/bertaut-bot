@@ -11,7 +11,8 @@ dan infrastruktur baru. Dua peran:
 - **Moderasi**: panel tiket (`ticket-panel`), verifikasi (`verification-panel`), welcome,
   goodbye, auto-Guest, invite tracker, dan channel `Members: <jumlah>` yang terkunci.
 - **Pokowi**: persona chat Gen-Z di `#general` (`1520347001043157062`), dipanggil dengan
-  prefix `Pokowi`, cooldown 10 detik.
+  `Pokowi`, `@Pokowi`, atau mention `<@botId>` **di awal pesan**, atau dengan me-reply
+  pesan Pokowi; cooldown 10 detik per user.
 
 Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 
@@ -42,7 +43,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 ## Perintah
 
 ```bash
-npm test                 # tsx --test "src/**/*.test.ts"  (137 test)
+npm test                 # tsx --test "src/**/*.test.ts"  (152 test)
 npm run test:integration # tsx --test "src/**/*.itest.ts" (5 test, spawn OpenCode fixture)
 npm run typecheck
 npm run build
@@ -93,6 +94,12 @@ dan frontmatter, bukan kesamaan byte-per-byte.
 
 Inti gaya: 1-2 kalimat, huruf kecil, tanpa titik akhir, tanpa markdown, pakai gw/lu,
 maks 1 slang per kalimat, maks 2 emoji, hindari 😂/🤣. Bahasa ikut bahasa user.
+Pokowi adalah **cowok biasa** di server, bukan asisten/CS: tidak mengklaim 100% manusia
+dan tidak langsung memperkenalkan diri sebagai bot.
+
+Prompt memakai seluruh history channel sebagai transcript Discord, tetapi hanya membalas
+pesan terakhir lawan bicara saat ini; topik user lain cuma background. Reply ke pesan
+Pokowi membawa pesan yang di-reply sebagai konteks.
 
 Kalau mengubah persona, ubah **kedua** file lalu jalankan `npm test`.
 
