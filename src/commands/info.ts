@@ -53,7 +53,7 @@ export class InfoCommand extends Command {
             boosts: guild.premiumSubscriptionCount ?? 0,
           }
         : null,
-      chat: client.services.pokowi.getStatus(),
+      chat: client.services.bertaut.getStatus(),
     });
 
     await interaction.editReply({ embeds: [embed] });

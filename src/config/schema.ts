@@ -91,45 +91,45 @@ const envSchema = z
         path.resolve(process.cwd(), value && value.length > 0 ? value : 'data'),
       ),
 
-    POKOWI_ENABLED: flag(true),
-    POKOWI_CHANNEL_ID: z.string().optional(),
-    POKOWI_PREFIX: text('Pokowi'),
-    POKOWI_COOLDOWN_MS: number(10_000, 1_000, 600_000),
-    POKOWI_MEMORY_LIMIT: number(50, 1, 200),
-    POKOWI_MESSAGE_CHAR_LIMIT: number(5_000, 100, 50_000),
-    POKOWI_TOTAL_CHAR_LIMIT: number(40_000, 1_000, 200_000),
-    POKOWI_API_URL: text('https://text.pollinations.ai/openai'),
-    POKOWI_API_KEY: z
+    BERTAUT_ENABLED: flag(true),
+    BERTAUT_CHANNEL_ID: z.string().optional(),
+    BERTAUT_PREFIX: text('Riski'),
+    BERTAUT_COOLDOWN_MS: number(10_000, 1_000, 600_000),
+    BERTAUT_MEMORY_LIMIT: number(50, 1, 200),
+    BERTAUT_MESSAGE_CHAR_LIMIT: number(5_000, 100, 50_000),
+    BERTAUT_TOTAL_CHAR_LIMIT: number(40_000, 1_000, 200_000),
+    BERTAUT_API_URL: text('https://text.pollinations.ai/openai'),
+    BERTAUT_API_KEY: z
       .string()
       .trim()
       .optional()
       .transform((value) => value ?? ''),
-    POKOWI_MODEL: z.string().optional(),
-    POKOWI_MAX_TOKENS: number(300, 16, 4_000),
-    POKOWI_PROVIDER: z
+    BERTAUT_MODEL: z.string().optional(),
+    BERTAUT_MAX_TOKENS: number(300, 16, 4_000),
+    BERTAUT_PROVIDER: z
       .string()
       .optional()
       .transform((value) =>
         (value ?? '').trim().toLowerCase() === 'opencode' ? 'opencode' : 'pollinations',
       ),
-    POKOWI_OPENCODE_BIN: text('opencode'),
-    POKOWI_OPENCODE_PROXY: z
+    BERTAUT_OPENCODE_BIN: text('opencode'),
+    BERTAUT_OPENCODE_PROXY: z
       .string()
       .optional()
       .transform((value) => (value === undefined ? 'http://127.0.0.1:41987' : value.trim())),
-    POKOWI_OPENCODE_TIMEOUT_MS: number(180_000, 10_000, 600_000),
-    POKOWI_OPENCODE_AGENT: text('pokowi'),
-    POKOWI_OPENCODE_FALLBACK_MODEL: z
+    BERTAUT_OPENCODE_TIMEOUT_MS: number(180_000, 10_000, 600_000),
+    BERTAUT_OPENCODE_AGENT: text('bertaut'),
+    BERTAUT_OPENCODE_FALLBACK_MODEL: z
       .string()
       .optional()
       .transform((value) => (value ?? '').trim()),
-    POKOWI_FALLBACK_PROVIDER: z
+    BERTAUT_FALLBACK_PROVIDER: z
       .string()
       .optional()
       .transform((value) =>
         (value ?? '').trim().toLowerCase() === 'none' ? 'none' : 'pollinations',
       ),
-    POKOWI_FALLBACK_MODEL: text('openai-fast'),
+    BERTAUT_FALLBACK_MODEL: text('openai-fast'),
 
     INSTABOX_KEEPALIVE_UNIT: text('instabox-keepalive'),
     LOG_LEVEL: text('info'),
@@ -156,27 +156,29 @@ const envSchema = z
     commandRoleId: c.COMMAND_ROLE_ID,
     commandCategoryId: c.COMMAND_CATEGORY_ID,
     dataDir: c.DATA_DIR,
-    pokowiEnabled: c.POKOWI_ENABLED,
-    pokowiChannelId: c.POKOWI_CHANNEL_ID?.trim() || c.GENERAL_CHANNEL_ID,
-    pokowiPrefix: c.POKOWI_PREFIX,
-    pokowiCooldownMs: c.POKOWI_COOLDOWN_MS,
-    pokowiMemoryLimit: c.POKOWI_MEMORY_LIMIT,
-    pokowiMessageCharLimit: c.POKOWI_MESSAGE_CHAR_LIMIT,
-    pokowiTotalCharLimit: c.POKOWI_TOTAL_CHAR_LIMIT,
-    pokowiApiUrl: c.POKOWI_API_URL,
-    pokowiApiKey: c.POKOWI_API_KEY,
-    pokowiModel:
-      c.POKOWI_MODEL?.trim() ||
-      (c.POKOWI_PROVIDER === 'opencode' ? 'opencode/deepseek-v4.1-flash-free#high' : 'openai-fast'),
-    pokowiMaxTokens: c.POKOWI_MAX_TOKENS,
-    pokowiProvider: c.POKOWI_PROVIDER as 'opencode' | 'pollinations',
-    pokowiOpenCodeBin: c.POKOWI_OPENCODE_BIN,
-    pokowiOpenCodeProxy: c.POKOWI_OPENCODE_PROXY,
-    pokowiOpenCodeTimeoutMs: c.POKOWI_OPENCODE_TIMEOUT_MS,
-    pokowiOpenCodeAgent: c.POKOWI_OPENCODE_AGENT,
-    pokowiOpenCodeFallbackModel: c.POKOWI_OPENCODE_FALLBACK_MODEL,
-    pokowiFallbackProvider: c.POKOWI_FALLBACK_PROVIDER as 'pollinations' | 'none',
-    pokowiFallbackModel: c.POKOWI_FALLBACK_MODEL,
+    bertautEnabled: c.BERTAUT_ENABLED,
+    bertautChannelId: c.BERTAUT_CHANNEL_ID?.trim() || c.GENERAL_CHANNEL_ID,
+    bertautPrefix: c.BERTAUT_PREFIX,
+    bertautCooldownMs: c.BERTAUT_COOLDOWN_MS,
+    bertautMemoryLimit: c.BERTAUT_MEMORY_LIMIT,
+    bertautMessageCharLimit: c.BERTAUT_MESSAGE_CHAR_LIMIT,
+    bertautTotalCharLimit: c.BERTAUT_TOTAL_CHAR_LIMIT,
+    bertautApiUrl: c.BERTAUT_API_URL,
+    bertautApiKey: c.BERTAUT_API_KEY,
+    bertautModel:
+      c.BERTAUT_MODEL?.trim() ||
+      (c.BERTAUT_PROVIDER === 'opencode'
+        ? 'opencode/deepseek-v4.1-flash-free#high'
+        : 'openai-fast'),
+    bertautMaxTokens: c.BERTAUT_MAX_TOKENS,
+    bertautProvider: c.BERTAUT_PROVIDER as 'opencode' | 'pollinations',
+    bertautOpenCodeBin: c.BERTAUT_OPENCODE_BIN,
+    bertautOpenCodeProxy: c.BERTAUT_OPENCODE_PROXY,
+    bertautOpenCodeTimeoutMs: c.BERTAUT_OPENCODE_TIMEOUT_MS,
+    bertautOpenCodeAgent: c.BERTAUT_OPENCODE_AGENT,
+    bertautOpenCodeFallbackModel: c.BERTAUT_OPENCODE_FALLBACK_MODEL,
+    bertautFallbackProvider: c.BERTAUT_FALLBACK_PROVIDER as 'pollinations' | 'none',
+    bertautFallbackModel: c.BERTAUT_FALLBACK_MODEL,
     keepaliveUnit: c.INSTABOX_KEEPALIVE_UNIT,
     logLevel: c.LOG_LEVEL,
   }));

@@ -9,7 +9,7 @@ test('menolak env tanpa token tanpa mencetak nilainya', () => {
         CLIENT_ID: '1',
         GUILD_ID: '2',
         DISCORD_TOKEN: '',
-        POKOWI_API_KEY: 'super-secret-token',
+        BERTAUT_API_KEY: 'super-secret-token',
       }),
     (error: unknown) => {
       assert.ok(error instanceof ConfigError);
@@ -25,10 +25,10 @@ test('mengisi default dan melakukan coerce angka', () => {
     DISCORD_TOKEN: 't',
     CLIENT_ID: '1',
     GUILD_ID: '2',
-    POKOWI_COOLDOWN_MS: '5000',
+    BERTAUT_COOLDOWN_MS: '5000',
   });
 
-  assert.equal(config.pokowiCooldownMs, 5000);
+  assert.equal(config.bertautCooldownMs, 5000);
   assert.equal(config.commandRoleId, '1520346967874473995');
   assert.equal(config.commandCategoryId, '1543501888622829649');
   assert.deepEqual(config.staffRoleIds, ['1520346966125711390']);
@@ -42,12 +42,12 @@ test('angka tidak valid dilaporkan sebagai issue', () => {
       DISCORD_TOKEN: 't',
       CLIENT_ID: '1',
       GUILD_ID: '2',
-      POKOWI_COOLDOWN_MS: 'abc',
+      BERTAUT_COOLDOWN_MS: 'abc',
     });
   } catch (error) {
     caught = error;
   }
 
   assert.ok(caught instanceof ConfigError);
-  assert.match(caught.issues.join(' '), /POKOWI_COOLDOWN_MS/);
+  assert.match(caught.issues.join(' '), /BERTAUT_COOLDOWN_MS/);
 });

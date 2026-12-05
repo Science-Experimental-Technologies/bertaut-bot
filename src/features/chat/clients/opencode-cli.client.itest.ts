@@ -35,8 +35,8 @@ function createClient(mode: string): OpenCodeCliClient {
 const request = {
   model: 'opencode/deepseek-v4.1-flash-free#high',
   messages: [
-    { role: 'system' as const, content: 'Kamu Pokowi.' },
-    { role: 'user' as const, content: 'Halo Pokowi' },
+    { role: 'system' as const, content: 'Kamu Bertaut.' },
+    { role: 'user' as const, content: 'Halo Bertaut' },
   ],
   maxTokens: 100,
   temperature: 0.8,
@@ -64,22 +64,22 @@ test('runs the tool-free agent and scrubs secrets from the child env', async () 
   const client = new OpenCodeCliClient({
     bin: process.execPath,
     binArgs: [fixture],
-    agent: 'pokowi',
-    env: { FAKE_OPENCODE_MODE: 'probe', DISCORD_TOKEN: 'rahasia', POKOWI_API_KEY: 'kunci' },
+    agent: 'bertaut',
+    env: { FAKE_OPENCODE_MODE: 'probe', DISCORD_TOKEN: 'rahasia', BERTAUT_API_KEY: 'kunci' },
     timeoutMs: 10_000,
   });
 
   const probe = JSON.parse(await client.complete(request)) as {
     argv: string[];
     discord: string;
-    pokowi: string;
+    bertaut: string;
     config: string;
   };
 
   assert.ok(probe.argv.includes('--agent'));
-  assert.equal(probe.argv[probe.argv.indexOf('--agent') + 1], 'pokowi');
+  assert.equal(probe.argv[probe.argv.indexOf('--agent') + 1], 'bertaut');
   assert.equal(probe.discord, 'unset');
-  assert.equal(probe.pokowi, 'unset');
+  assert.equal(probe.bertaut, 'unset');
 
   // OPENCODE_CONFIG_CONTENT cannot disable MCP servers (the system config is
   // merged after it), so the child must not pretend otherwise. Tool blocking

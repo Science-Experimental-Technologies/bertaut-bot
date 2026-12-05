@@ -2,7 +2,7 @@ import { statfs } from 'node:fs/promises';
 import os from 'node:os';
 import { EmbedBuilder } from 'discord.js';
 import { BotConfig } from '../../config/BotConfig';
-import { PokowiChatStatus } from '../chat/pokowi.service';
+import { BertautChatStatus } from '../chat/bertaut.service';
 import { colors } from '../../shared/theme';
 
 const MB = 1024 * 1024;
@@ -51,7 +51,7 @@ export interface InfoEmbedInput {
   host: HostSnapshot | null;
   keepalive: KeepaliveSnapshot | null;
   discord: { members: number; channels: number; roles: number; boosts: number } | null;
-  chat: PokowiChatStatus;
+  chat: BertautChatStatus;
 }
 
 export async function collectHostSnapshot(): Promise<HostSnapshot> {
@@ -197,7 +197,7 @@ export function buildInfoEmbed(input: InfoEmbedInput, now = Date.now()): EmbedBu
       },
       {
         name: 'Provider',
-        value: `${config.pokowiProvider}${config.pokowiEnabled ? '' : ' (nonaktif)'}`,
+        value: `${config.bertautProvider}${config.bertautEnabled ? '' : ' (nonaktif)'}`,
         inline: true,
       },
       {
@@ -214,7 +214,7 @@ export function buildInfoEmbed(input: InfoEmbedInput, now = Date.now()): EmbedBu
         ].join('\n'),
       },
     )
-    .setFooter({ text: `Guild ${bot.guilds} · prefix ${config.pokowiPrefix}` })
+    .setFooter({ text: `Guild ${bot.guilds} · prefix ${config.bertautPrefix}` })
     .setTimestamp(now);
 
   return embed;
@@ -269,16 +269,16 @@ function errorSuffix(error: unknown): string {
 function modelChain(config: BotConfig): string[] {
   const chain: string[] = [];
 
-  if (config.pokowiProvider === 'opencode') {
-    chain.push(config.pokowiModel);
+  if (config.bertautProvider === 'opencode') {
+    chain.push(config.bertautModel);
 
-    if (config.pokowiOpenCodeFallbackModel) {
-      chain.push(config.pokowiOpenCodeFallbackModel);
+    if (config.bertautOpenCodeFallbackModel) {
+      chain.push(config.bertautOpenCodeFallbackModel);
     }
   }
 
-  if (config.pokowiFallbackProvider === 'pollinations') {
-    chain.push(config.pokowiFallbackModel);
+  if (config.bertautFallbackProvider === 'pollinations') {
+    chain.push(config.bertautFallbackModel);
   }
 
   return chain.length > 0 ? chain : ['—'];

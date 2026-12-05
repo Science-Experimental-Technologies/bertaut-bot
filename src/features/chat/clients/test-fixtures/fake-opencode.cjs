@@ -29,7 +29,7 @@ process.stdin.on('end', () => {
           text: JSON.stringify({
             argv: process.argv.slice(2),
             discord: process.env.DISCORD_TOKEN || 'unset',
-            pokowi: process.env.POKOWI_API_KEY || 'unset',
+            bertaut: process.env.BERTAUT_API_KEY || 'unset',
             config: process.env.OPENCODE_CONFIG_CONTENT || 'unset',
           }),
         },

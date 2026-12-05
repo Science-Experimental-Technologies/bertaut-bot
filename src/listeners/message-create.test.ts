@@ -4,13 +4,13 @@ import { Events, type Message } from 'discord.js';
 import { Listener } from '@sapphire/framework';
 import { MessageCreateListener, runMessageCreate } from './message-create';
 
-test('meneruskan pesan ke layanan Pokowi', async () => {
+test('meneruskan pesan ke layanan Bertaut', async () => {
   const message = { id: 'msg-1' } as unknown as Message;
   const received: Message[] = [];
 
   await runMessageCreate(
     {
-      pokowi: {
+      bertaut: {
         async handleMessage(value) {
           received.push(value);
         },

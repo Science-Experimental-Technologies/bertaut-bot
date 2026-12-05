@@ -8,44 +8,47 @@ const base = (extra: Record<string, string> = {}) => ({
   ...extra,
 });
 
-test('an empty POKOWI_OPENCODE_PROXY means no proxy', () => {
-  const config = new BotConfig(base({ POKOWI_OPENCODE_PROXY: '' }));
+test('an empty BERTAUT_OPENCODE_PROXY means no proxy', () => {
+  const config = new BotConfig(base({ BERTAUT_OPENCODE_PROXY: '' }));
 
-  assert.equal(config.pokowiOpenCodeProxy, '');
+  assert.equal(config.bertautOpenCodeProxy, '');
 });
 
-test('an unset POKOWI_OPENCODE_PROXY keeps the local openhop default', () => {
+test('an unset BERTAUT_OPENCODE_PROXY keeps the local openhop default', () => {
   const config = new BotConfig(base());
 
-  assert.equal(config.pokowiOpenCodeProxy, 'http://127.0.0.1:41987');
+  assert.equal(config.bertautOpenCodeProxy, 'http://127.0.0.1:41987');
 });
 
-test('opencode agent defaults to pokowi and can be overridden', () => {
-  assert.equal(new BotConfig(base()).pokowiOpenCodeAgent, 'pokowi');
-  assert.equal(new BotConfig(base({ POKOWI_OPENCODE_AGENT: 'lain' })).pokowiOpenCodeAgent, 'lain');
+test('opencode agent defaults to bertaut and can be overridden', () => {
+  assert.equal(new BotConfig(base()).bertautOpenCodeAgent, 'bertaut');
+  assert.equal(
+    new BotConfig(base({ BERTAUT_OPENCODE_AGENT: 'lain' })).bertautOpenCodeAgent,
+    'lain',
+  );
 });
 
 test('opencode console fallback model is empty by default and can be set', () => {
-  assert.equal(new BotConfig(base()).pokowiOpenCodeFallbackModel, '');
+  assert.equal(new BotConfig(base()).bertautOpenCodeFallbackModel, '');
   assert.equal(
-    new BotConfig(base({ POKOWI_OPENCODE_FALLBACK_MODEL: 'opencode/mimo-v2.6-flash-free' }))
-      .pokowiOpenCodeFallbackModel,
+    new BotConfig(base({ BERTAUT_OPENCODE_FALLBACK_MODEL: 'opencode/mimo-v2.6-flash-free' }))
+      .bertautOpenCodeFallbackModel,
     'opencode/mimo-v2.6-flash-free',
   );
 });
 
 test('fallback defaults to pollinations and can be disabled', () => {
-  assert.equal(new BotConfig(base()).pokowiFallbackProvider, 'pollinations');
+  assert.equal(new BotConfig(base()).bertautFallbackProvider, 'pollinations');
   assert.equal(
-    new BotConfig(base({ POKOWI_FALLBACK_PROVIDER: 'none' })).pokowiFallbackProvider,
+    new BotConfig(base({ BERTAUT_FALLBACK_PROVIDER: 'none' })).bertautFallbackProvider,
     'none',
   );
 });
 
 test('fallback model defaults to openai-fast and can be overridden', () => {
-  assert.equal(new BotConfig(base()).pokowiFallbackModel, 'openai-fast');
+  assert.equal(new BotConfig(base()).bertautFallbackModel, 'openai-fast');
   assert.equal(
-    new BotConfig(base({ POKOWI_FALLBACK_MODEL: 'openai' })).pokowiFallbackModel,
+    new BotConfig(base({ BERTAUT_FALLBACK_MODEL: 'openai' })).bertautFallbackModel,
     'openai',
   );
 });

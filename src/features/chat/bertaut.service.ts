@@ -1,27 +1,27 @@
 import type { Message } from 'discord.js';
 import { FallbackChatClient } from './clients/fallback.client';
 import type { TierStats } from './clients/fallback.client';
-import { Cooldown, matchesTrigger, truncateForDiscord } from './pokowi.logic';
-import { buildPokowiMessages, POKOWI_SYSTEM_PROMPT } from './pokowi.prompt';
-import type { PromptMessageLike } from './pokowi.prompt';
+import { Cooldown, matchesTrigger, truncateForDiscord } from './bertaut.logic';
+import { buildBertautMessages, BERTAUT_SYSTEM_PROMPT } from './bertaut.prompt';
+import type { PromptMessageLike } from './bertaut.prompt';
 import { RateLimitError } from './types';
 import type { ChatCompletionClient } from './types';
 
 const TYPING_REFRESH_MS = 8000;
 
-export interface PokowiServiceConfig {
-  pokowiEnabled: boolean;
-  pokowiChannelId: string;
-  pokowiPrefix: string;
-  pokowiCooldownMs: number;
-  pokowiMemoryLimit: number;
-  pokowiMessageCharLimit: number;
-  pokowiTotalCharLimit: number;
-  pokowiModel: string;
-  pokowiMaxTokens: number;
+export interface BertautServiceConfig {
+  bertautEnabled: boolean;
+  bertautChannelId: string;
+  bertautPrefix: string;
+  bertautCooldownMs: number;
+  bertautMemoryLimit: number;
+  bertautMessageCharLimit: number;
+  bertautTotalCharLimit: number;
+  bertautModel: string;
+  bertautMaxTokens: number;
 }
 
-export interface PokowiServiceLogger {
+export interface BertautServiceLogger {
   log(
     title: string,
     description: string,
@@ -29,14 +29,14 @@ export interface PokowiServiceLogger {
   ): Promise<unknown>;
 }
 
-export interface PokowiSender {
+export interface BertautSender {
   replyMessage(message: Message, content: string): Promise<void>;
   sendMessage(message: Message, content: string): Promise<void>;
   sendTyping(message: Message): Promise<void>;
   react(message: Message, emoji: string): Promise<void>;
 }
 
-export interface PokowiChatStatus {
+export interface BertautChatStatus {
   enabled: boolean;
   inFlight: boolean;
   lastAttemptAt: number;
@@ -46,14 +46,14 @@ export interface PokowiChatStatus {
   tier: TierStats | null;
 }
 
-export interface PokowiServiceOptions {
-  config: PokowiServiceConfig;
+export interface BertautServiceOptions {
+  config: BertautServiceConfig;
   ai: ChatCompletionClient;
-  logger: PokowiServiceLogger;
-  sender?: PokowiSender;
+  logger: BertautServiceLogger;
+  sender?: BertautSender;
 }
 
-export const discordSender: PokowiSender = {
+export const discordSender: BertautSender = {
   async replyMessage(message, content) {
     await message.reply({ content, allowedMentions: { parse: [], repliedUser: false } });
   },
@@ -76,25 +76,25 @@ export const discordSender: PokowiSender = {
   },
 };
 
-export class PokowiService {
+export class BertautService {
   private lastAttemptAt = 0;
   private lastReplyAt = 0;
   private replies = 0;
   private errors = 0;
   private readonly inFlight = new Set<string>();
   private readonly cooldown: Cooldown;
-  private readonly sender: PokowiSender;
+  private readonly sender: BertautSender;
 
-  constructor(private readonly options: PokowiServiceOptions) {
-    this.cooldown = new Cooldown(options.config.pokowiCooldownMs);
+  constructor(private readonly options: BertautServiceOptions) {
+    this.cooldown = new Cooldown(options.config.bertautCooldownMs);
     this.sender = options.sender ?? discordSender;
   }
 
-  getStatus(): PokowiChatStatus {
+  getStatus(): BertautChatStatus {
     const { config, ai } = this.options;
 
     return {
-      enabled: config.pokowiEnabled,
+      enabled: config.bertautEnabled,
       inFlight: this.inFlight.size > 0,
       lastAttemptAt: this.lastAttemptAt,
       lastReplyAt: this.lastReplyAt,
@@ -107,17 +107,17 @@ export class PokowiService {
   async handleMessage(message: Message): Promise<void> {
     const { config, ai, logger } = this.options;
 
-    if (!config.pokowiEnabled) {
+    if (!config.bertautEnabled) {
       return;
     }
 
-    if (message.author.bot || message.channelId !== config.pokowiChannelId) {
+    if (message.author.bot || message.channelId !== config.bertautChannelId) {
       return;
     }
 
     const botUserId = message.client.user?.id ?? '';
     const reply = await resolveReplyContext(message, botUserId);
-    const trigger = matchesTrigger(message.content, config.pokowiPrefix, botUserId);
+    const trigger = matchesTrigger(message.content, config.bertautPrefix, botUserId);
 
     if (trigger === null && !reply.isReplyToBot) {
       return;
@@ -136,22 +136,22 @@ export class PokowiService {
     try {
       stopTyping = startTypingKeepAlive(this.sender, message);
 
-      const history = await fetchHistory(message, config.pokowiMemoryLimit);
-      const messages = buildPokowiMessages({
+      const history = await fetchHistory(message, config.bertautMemoryLimit);
+      const messages = buildBertautMessages({
         history,
         trigger: message,
         botUserId,
-        prefix: config.pokowiPrefix,
-        systemPrompt: POKOWI_SYSTEM_PROMPT,
-        messageCharLimit: config.pokowiMessageCharLimit,
-        totalCharLimit: config.pokowiTotalCharLimit,
+        prefix: config.bertautPrefix,
+        systemPrompt: BERTAUT_SYSTEM_PROMPT,
+        messageCharLimit: config.bertautMessageCharLimit,
+        totalCharLimit: config.bertautTotalCharLimit,
         replyContext: reply.messages,
       });
 
       const answer = await ai.complete({
-        model: config.pokowiModel,
+        model: config.bertautModel,
         messages,
-        maxTokens: config.pokowiMaxTokens,
+        maxTokens: config.bertautMaxTokens,
         temperature: 0.8,
       });
 
@@ -170,7 +170,7 @@ export class PokowiService {
 
       this.errors += 1;
       await logger
-        .log('⚠️ Pokowi error', `Gagal menjawab di <#${message.channelId}>.`, [
+        .log('⚠️ Bertaut error', `Gagal menjawab di <#${message.channelId}>.`, [
           {
             name: 'Error',
             value: truncateForDiscord(error instanceof Error ? error.message : String(error)),
@@ -255,7 +255,7 @@ async function fetchHistory(trigger: Message, memoryLimit: number): Promise<Prom
   return [...fetched.values()].reverse();
 }
 
-function startTypingKeepAlive(sender: PokowiSender, message: Message): () => void {
+function startTypingKeepAlive(sender: BertautSender, message: Message): () => void {
   const ping = () => {
     void sender.sendTyping(message).catch(() => {});
   };

@@ -5,14 +5,14 @@ langsung paham konteks tanpa menggali ulang.
 
 ## Ringkasan
 
-Bot Discord untuk komunitas **BERTAUT**. Codebase BERTAUT/Pokowi dengan fitur moderasi
+Bot Discord untuk komunitas **BERTAUT**. Codebase BERTAUT/Riski dengan fitur moderasi
 dan infrastruktur baru. Dua peran:
 
 - **Moderasi**: panel tiket (`ticket-panel`), verifikasi (`verification-panel`), welcome,
   goodbye, auto-Guest, invite tracker, dan channel `Members: <jumlah>` yang terkunci.
-- **Pokowi**: persona chat Gen-Z di `#general` (`1520347001043157062`), dipanggil dengan
-  `Pokowi`, `@Pokowi`, atau mention `<@botId>` **di awal pesan**, atau dengan me-reply
-  pesan Pokowi; cooldown 10 detik per user.
+- **Riski**: persona chat Gen-Z di `#general` (`1520347001043157062`), dipanggil dengan
+  `Riski`, `@Riski`, atau mention `<@botId>` **di awal pesan**, atau dengan me-reply
+  pesan Riski; cooldown 10 detik per user.
 
 Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 
@@ -28,14 +28,15 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 | `src/features/verification/` | service, views, panel manager |
 | `src/features/welcome/` | welcome service/views + invite tracker |
 | `src/features/member-count/` | voice channel `Members: <jumlah>` (rename dibatasi cooldown) |
-| `src/features/chat/` | Pokowi service, prompt/persona, logic, status embed |
+| `src/features/chat/` | Riski service, prompt/persona, logic, status embed |
 | `src/features/chat/clients/` | OpenCode CLI, OpenAI-compatible, fallback chain, env allowlist |
 | `src/features/system/` | embed ping, server-info, info |
 | `src/commands/` | 6 slash command Sapphire, semua `StaffOnly` dan hanya bisa dipakai di kategori Staff |
 | `src/interaction-handlers/` | 5 tombol tiket/verifikasi (base class + registry di `src/core/`) |
-| `src/listeners/` | ready, messageCreate (Pokowi), guildMemberAdd/Remove (welcome/goodbye/member count), inviteCreate/Delete, channelDelete (tiket), denied, error |
+| `src/listeners/` | ready, messageCreate (Riski), guildMemberAdd/Remove (welcome/goodbye/member count), inviteCreate/Delete, channelDelete (tiket), denied, error |
 | `src/shared/` | theme, ids, embed/component kit, reply, staff logger, access |
-| `deploy/opencode/agent/pokowi.md` | agent OpenCode (tools semua `false`) |
+| `deploy/opencode/agent/bertaut.md` | agent OpenCode (tools semua `false`) |
+| `assets/riski.jpg` | avatar Discord bot (meme sapi "RISKI") |
 | `deploy/instabox/` | `fetchs.sh` auto-update + unit systemd + test harness |
 | `setup.sh` | setup/repair VPS satu perintah |
 | `DEPLOY.md` | panduan deploy, riwayat uji, catatan keamanan |
@@ -43,7 +44,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 ## Perintah
 
 ```bash
-npm test                 # tsx --test "src/**/*.test.ts"  (154 test)
+npm test                 # tsx --test "src/**/*.test.ts"  (155 test)
 npm run test:integration # tsx --test "src/**/*.itest.ts" (5 test, spawn OpenCode fixture)
 npm run typecheck
 npm run build
@@ -68,11 +69,11 @@ npm run dev        # tsx src/index.ts
 `setup.sh` di VPS: `--check` (read-only), `--no-start`, `--force`, `--with-opencode`,
 `--with-keepalive`.
 
-## Provider Pokowi
+## Provider Riski
 
-Rantai fallback (`POKOWI_PROVIDER=opencode`):
+Rantai fallback (`BERTAUT_PROVIDER=opencode`):
 
-1. `nvidia/stepfun-ai/step-5-preview` — OpenCode CLI + agent `pokowi`
+1. `nvidia/stepfun-ai/step-5-preview` — OpenCode CLI + agent `bertaut`
 2. `opencode/mimo-v2.6-flash-free` — kuota gratis per akun, reset harian
 3. `pollinations/openai-fast` — 1 balasan / 45 detik per IP
 
@@ -85,21 +86,21 @@ Aturan yang sudah diukur, jangan diubah tanpa mengukur ulang:
 - Jangan menambah probe/health-check yang memanggil provider — kuota gratis terbatas
   per akun per hari.
 
-## Persona Pokowi
+## Persona Riski
 
-Sumber kebenaran: `POKOWI_SYSTEM_PROMPT` di `src/features/chat/pokowi.prompt.ts` **dan**
-`deploy/opencode/agent/pokowi.md` (agent menambahkan frontmatter). Isi persona harus
-sama di keduanya; test `src/features/chat/pokowi.persona.test.ts` menjaga marker suara
+Sumber kebenaran: `BERTAUT_SYSTEM_PROMPT` di `src/features/chat/bertaut.prompt.ts` **dan**
+`deploy/opencode/agent/bertaut.md` (agent menambahkan frontmatter). Isi persona harus
+sama di keduanya; test `src/features/chat/bertaut.persona.test.ts` menjaga marker suara
 dan frontmatter, bukan kesamaan byte-per-byte.
 
 Inti gaya: 1-2 kalimat, huruf kecil, tanpa titik akhir, tanpa markdown, pakai gw/lu,
 maks 1 slang per kalimat, maks 2 emoji, hindari 😂/🤣. Bahasa ikut bahasa user.
-Pokowi adalah **cowok biasa** di server, bukan asisten/CS: tidak mengklaim 100% manusia
+Riski adalah **cowok biasa** di server, bukan asisten/CS: tidak mengklaim 100% manusia
 dan tidak langsung memperkenalkan diri sebagai bot.
 
 Prompt memakai seluruh history channel sebagai transcript Discord, tetapi hanya membalas
 pesan terakhir lawan bicara saat ini; topik user lain cuma background. Reply ke pesan
-Pokowi membawa pesan yang di-reply sebagai konteks.
+Riski membawa pesan yang di-reply sebagai konteks.
 
 Kalau mengubah persona, ubah **kedua** file lalu jalankan `npm test`.
 
@@ -110,7 +111,7 @@ Kalau mengubah persona, ubah **kedua** file lalu jalankan `npm test`.
 - App: `/data/home/bertaut-bot`, `HOME=/data/home`, Node v22.23.3, OpenCode 2.4.2
 - Service: `systemctl --user {status,restart} bertaut-bot.service` (enabled, `Linger=yes`)
 - Env: `.env` (0600) di app dir; **jangan pernah mencetak isinya**
-- Agent OpenCode disalin `setup.sh` ke `~/.config/opencode/agent/pokowi.md`; `--check`
+- Agent OpenCode disalin `setup.sh` ke `~/.config/opencode/agent/bertaut.md`; `--check`
   memperingatkan kalau berbeda dari repo
 
 Deploy perubahan:
@@ -160,7 +161,7 @@ Channel penting:
 
 | Channel | ID |
 |---|---|
-| `#💬｜general` (Pokowi) | `1520347001043157062` |
+| `#💬｜general` (Riski) | `1520347001043157062` |
 | `#✅｜verification` | `1520346994470686801` |
 | `#🎫｜support` | `1565414494627176629` |
 | `#📜｜staff-logs` | `1576140581980217354` |
@@ -190,7 +191,7 @@ Aturan pakai:
 
 - Jangan pernah mencetak `.env`, token Discord, OAuth, atau API key.
 - Hanya **satu** instance bot. Kalau service VPS aktif, jangan jalankan bot lokal.
-- Pokowi hanya membalas di `#💬｜general` `1520347001043157062`.
+- Riski hanya membalas di `#💬｜general` `1520347001043157062`.
 - Slash command hanya untuk role **Bertaut** `1520346967874473995` (runtime guard).
 - **Jangan** memakai rotasi WARP, WarpGate, Tor, atau scan proxy publik dari sandbox
   ini — memicu abuse lock Instabox dan mematikan VPS berjam-jam.

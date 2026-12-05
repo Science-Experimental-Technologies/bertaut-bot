@@ -6,11 +6,11 @@ import { buildInfoEmbed, fetchKeepaliveStatus, InfoEmbedInput } from './info.emb
 const config = new BotConfig({
   DISCORD_TOKEN: 'test-token',
   CLIENT_ID: 'test-client',
-  POKOWI_PROVIDER: 'opencode',
-  POKOWI_MODEL: 'nvidia/stepfun-ai/step-5-preview',
-  POKOWI_OPENCODE_FALLBACK_MODEL: 'opencode/mimo-v2.6-flash-free',
-  POKOWI_FALLBACK_PROVIDER: 'pollinations',
-  POKOWI_FALLBACK_MODEL: 'openai-fast',
+  BERTAUT_PROVIDER: 'opencode',
+  BERTAUT_MODEL: 'nvidia/stepfun-ai/step-5-preview',
+  BERTAUT_OPENCODE_FALLBACK_MODEL: 'opencode/mimo-v2.6-flash-free',
+  BERTAUT_FALLBACK_PROVIDER: 'pollinations',
+  BERTAUT_FALLBACK_MODEL: 'openai-fast',
 });
 
 function input(overrides: Partial<InfoEmbedInput> = {}): InfoEmbedInput {

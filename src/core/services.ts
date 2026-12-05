@@ -6,7 +6,7 @@ import { ChatTier, FallbackChatClient } from '../features/chat/clients/fallback.
 import { OpenCodeCliClient } from '../features/chat/clients/opencode-cli.client';
 import { OpenAICompatibleClient } from '../features/chat/clients/openai-compatible.client';
 import type { ChatCompletionClient } from '../features/chat/types';
-import { PokowiService } from '../features/chat/pokowi.service';
+import { BertautService } from '../features/chat/bertaut.service';
 import { StaffLogger } from '../shared/staff-logger';
 import { VerificationService } from '../features/verification/verification.service';
 import { JsonRepository } from './repository';
@@ -34,7 +34,7 @@ export interface Services {
   welcome: WelcomeService;
   invites: InviteTracker;
   memberCount: MemberCountService;
-  pokowi: PokowiService;
+  bertaut: BertautService;
   staffLogger: StaffLogger;
   panels: PanelServices;
 }
@@ -76,29 +76,29 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
   });
 
   const openCode = new OpenCodeCliClient({
-    bin: config.pokowiOpenCodeBin,
-    proxyUrl: config.pokowiOpenCodeProxy || undefined,
-    timeoutMs: config.pokowiOpenCodeTimeoutMs,
-    agent: config.pokowiOpenCodeAgent,
+    bin: config.bertautOpenCodeBin,
+    proxyUrl: config.bertautOpenCodeProxy || undefined,
+    timeoutMs: config.bertautOpenCodeTimeoutMs,
+    agent: config.bertautOpenCodeAgent,
   });
-  const pollinations = new OpenAICompatibleClient(config.pokowiApiUrl, config.pokowiApiKey);
+  const pollinations = new OpenAICompatibleClient(config.bertautApiUrl, config.bertautApiKey);
 
-  const tiers: ChatTier[] = [{ client: openCode, model: config.pokowiModel }];
-  if (config.pokowiOpenCodeFallbackModel) {
-    tiers.push({ client: openCode, model: config.pokowiOpenCodeFallbackModel });
+  const tiers: ChatTier[] = [{ client: openCode, model: config.bertautModel }];
+  if (config.bertautOpenCodeFallbackModel) {
+    tiers.push({ client: openCode, model: config.bertautOpenCodeFallbackModel });
   }
-  if (config.pokowiFallbackProvider === 'pollinations') {
-    tiers.push({ client: pollinations, model: config.pokowiFallbackModel });
+  if (config.bertautFallbackProvider === 'pollinations') {
+    tiers.push({ client: pollinations, model: config.bertautFallbackModel });
   }
 
   const ai: ChatCompletionClient =
-    config.pokowiProvider === 'opencode'
+    config.bertautProvider === 'opencode'
       ? tiers.length > 1
         ? new FallbackChatClient(tiers)
         : openCode
       : pollinations;
 
-  const pokowi = new PokowiService({ config, ai, logger: staffLogger });
+  const bertaut = new BertautService({ config, ai, logger: staffLogger });
 
   const ticketPanel = new TicketPanelManager(
     client,
@@ -121,7 +121,7 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
     welcome: welcomeService,
     invites,
     memberCount,
-    pokowi,
+    bertaut,
     staffLogger,
     panels: { ticket: ticketPanel, verification: verificationPanel },
   };

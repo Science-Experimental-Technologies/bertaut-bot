@@ -4,11 +4,11 @@ import { currentClient } from '../client';
 import type { Services } from '../core/services';
 
 export interface MessageCreateDeps {
-  pokowi: Pick<Services['pokowi'], 'handleMessage'>;
+  bertaut: Pick<Services['bertaut'], 'handleMessage'>;
 }
 
 export function runMessageCreate(deps: MessageCreateDeps, message: Message): Promise<void> {
-  return deps.pokowi.handleMessage(message);
+  return deps.bertaut.handleMessage(message);
 }
 
 export class MessageCreateListener extends Listener {

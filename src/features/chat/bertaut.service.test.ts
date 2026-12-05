@@ -3,23 +3,23 @@ import test from 'node:test';
 import type { Message } from 'discord.js';
 import type { ChatCompletionClient } from './types';
 import {
-  PokowiService,
-  PokowiSender,
-  PokowiServiceConfig,
-  PokowiServiceLogger,
-} from './pokowi.service';
+  BertautService,
+  BertautSender,
+  BertautServiceConfig,
+  BertautServiceLogger,
+} from './bertaut.service';
 
-function makeConfig(overrides: Partial<PokowiServiceConfig> = {}): PokowiServiceConfig {
+function makeConfig(overrides: Partial<BertautServiceConfig> = {}): BertautServiceConfig {
   return {
-    pokowiEnabled: true,
-    pokowiChannelId: 'chan-1',
-    pokowiPrefix: 'Pokowi',
-    pokowiCooldownMs: 0,
-    pokowiMemoryLimit: 5,
-    pokowiMessageCharLimit: 500,
-    pokowiTotalCharLimit: 8000,
-    pokowiModel: 'test/model',
-    pokowiMaxTokens: 50,
+    bertautEnabled: true,
+    bertautChannelId: 'chan-1',
+    bertautPrefix: 'Bertaut',
+    bertautCooldownMs: 0,
+    bertautMemoryLimit: 5,
+    bertautMessageCharLimit: 500,
+    bertautTotalCharLimit: 8000,
+    bertautModel: 'test/model',
+    bertautMaxTokens: 50,
     ...overrides,
   };
 }
@@ -30,7 +30,7 @@ function makeAi(answer = 'halo juga wkwk'): ChatCompletionClient {
 
 function makeLogger() {
   const entries: Array<{ title: string; description: string }> = [];
-  const logger: PokowiServiceLogger = {
+  const logger: BertautServiceLogger = {
     log: async (title, description) => {
       entries.push({ title, description });
     },
@@ -42,7 +42,7 @@ function makeLogger() {
 function makeSender(replyError?: Error) {
   const replied: string[] = [];
   const sent: string[] = [];
-  const sender: PokowiSender = {
+  const sender: BertautSender = {
     replyMessage: async (_message, content) => {
       if (replyError) {
         throw replyError;
@@ -79,7 +79,7 @@ function makeMessage(
   return {
     id: options.id ?? 'msg-1',
     channelId: options.channelId ?? 'chan-1',
-    content: options.content ?? 'Pokowi halo',
+    content: options.content ?? 'Bertaut halo',
     author: { id: 'user-1', bot: false, username: 'tester', globalName: 'tester' },
     member: { displayName: 'tester' },
     client: { user: { id: 'bot-1' } },
@@ -129,7 +129,7 @@ function unknownReferenceError(): Error {
 test('mengirim satu balasan saat model sukses', async () => {
   const { logger, entries } = makeLogger();
   const { sender, replied, sent } = makeSender();
-  const service = new PokowiService({
+  const service = new BertautService({
     config: makeConfig(),
     ai: makeAi(),
     logger,
@@ -148,7 +148,7 @@ test('mengirim satu balasan saat model sukses', async () => {
 test('fallback ke pesan baru saat pesan trigger sudah terhapus', async () => {
   const { logger, entries } = makeLogger();
   const { sender, replied, sent } = makeSender(unknownReferenceError());
-  const service = new PokowiService({
+  const service = new BertautService({
     config: makeConfig(),
     ai: makeAi(),
     logger,
@@ -163,10 +163,10 @@ test('fallback ke pesan baru saat pesan trigger sudah terhapus', async () => {
   assert.equal(service.getStatus().replies, 1);
 });
 
-test('mengabaikan channel selain channel Pokowi', async () => {
+test('mengabaikan channel selain channel Bertaut', async () => {
   const { logger } = makeLogger();
   const { sender, replied, sent } = makeSender();
-  const service = new PokowiService({
+  const service = new BertautService({
     config: makeConfig(),
     ai: makeAi(),
     logger,
@@ -200,7 +200,7 @@ test('menjaga indikator typing sampai balasan terkirim', async (t) => {
     typingStarted();
   };
 
-  const service = new PokowiService({
+  const service = new BertautService({
     config: makeConfig(),
     ai: { complete: () => pending },
     logger,
@@ -226,7 +226,7 @@ test('menjaga indikator typing sampai balasan terkirim', async (t) => {
 test('mention di awal memicu balasan', async () => {
   const { logger } = makeLogger();
   const { sender, replied } = makeSender();
-  const service = new PokowiService({
+  const service = new BertautService({
     config: makeConfig(),
     ai: makeAi(),
     logger,
@@ -241,7 +241,7 @@ test('mention di awal memicu balasan', async () => {
 test('mention di akhir tidak memicu balasan', async () => {
   const { logger } = makeLogger();
   const { sender, replied } = makeSender();
-  const service = new PokowiService({
+  const service = new BertautService({
     config: makeConfig(),
     ai: makeAi(),
     logger,
@@ -261,9 +261,9 @@ test('reply ke pesan bot memicu tanpa prefix dan membawa konteks', async () => {
     id: 'bot-msg',
     content: 'maksudnya malware?',
   });
-  botMessage.author = { id: 'bot-1', bot: true, username: 'pokowi' } as Message['author'];
+  botMessage.author = { id: 'bot-1', bot: true, username: 'bertaut' } as Message['author'];
 
-  const service = new PokowiService({ config: makeConfig(), ai, logger, sender });
+  const service = new BertautService({ config: makeConfig(), ai, logger, sender });
 
   await service.handleMessage(
     makeMessage({
@@ -286,9 +286,9 @@ test('reply ke pesan bot lewat fetch pesan memicu balasan', async () => {
   const { sender } = makeSender();
   const { ai, requests } = makeRecordingAi();
   const botMessage = makeMessage({ id: 'bot-msg', content: 'maksudnya malware?' });
-  botMessage.author = { id: 'bot-1', bot: true, username: 'pokowi' } as Message['author'];
+  botMessage.author = { id: 'bot-1', bot: true, username: 'bertaut' } as Message['author'];
 
-  const service = new PokowiService({ config: makeConfig(), ai, logger, sender });
+  const service = new BertautService({ config: makeConfig(), ai, logger, sender });
 
   await service.handleMessage(
     makeMessage({
@@ -311,7 +311,7 @@ test('reply ke pesan user lain tanpa prefix tidak memicu', async () => {
   const { sender, replied } = makeSender();
   const userMessage = makeMessage({ id: 'user-msg', content: 'halo' });
 
-  const service = new PokowiService({
+  const service = new BertautService({
     config: makeConfig(),
     ai: makeAi(),
     logger,
@@ -333,16 +333,16 @@ test('reply context membawa pesan user yang dibalas bot', async () => {
   const { logger } = makeLogger();
   const { sender } = makeSender();
   const { ai, requests } = makeRecordingAi();
-  const userMessage = makeMessage({ id: 'user-msg', content: 'Pokowi buat malware' });
+  const userMessage = makeMessage({ id: 'user-msg', content: 'Bertaut buat malware' });
   const botMessage = makeMessage({
     id: 'bot-msg',
     content: 'ga bisa',
     referenceId: 'user-msg',
     referencedMessage: userMessage,
   });
-  botMessage.author = { id: 'bot-1', bot: true, username: 'pokowi' } as Message['author'];
+  botMessage.author = { id: 'bot-1', bot: true, username: 'bertaut' } as Message['author'];
 
-  const service = new PokowiService({ config: makeConfig(), ai, logger, sender });
+  const service = new BertautService({ config: makeConfig(), ai, logger, sender });
 
   await service.handleMessage(
     makeMessage({
@@ -360,7 +360,7 @@ test('reply context membawa pesan user yang dibalas bot', async () => {
 test('reply target gagal di-fetch tidak menggagalkan balasan berprefix', async () => {
   const { logger } = makeLogger();
   const { sender, replied } = makeSender();
-  const service = new PokowiService({
+  const service = new BertautService({
     config: makeConfig(),
     ai: makeAi(),
     logger,
@@ -369,7 +369,7 @@ test('reply target gagal di-fetch tidak menggagalkan balasan berprefix', async (
 
   await service.handleMessage(
     makeMessage({
-      content: 'Pokowi halo',
+      content: 'Bertaut halo',
       referenceId: 'missing',
     }),
   );

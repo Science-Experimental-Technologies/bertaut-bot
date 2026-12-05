@@ -16,10 +16,10 @@
 #   BRANCH=master
 #   NODE_VERSION=22.23.3
 #   DISCORD_TOKEN, CLIENT_ID          required when .env is missing
-#   POKOWI_PROVIDER=pollinations|opencode
-#   POKOWI_OPENCODE_BIN=opencode
-#   POKOWI_OPENCODE_PROXY=
-#   POKOWI_MODEL=...
+#   BERTAUT_PROVIDER=pollinations|opencode
+#   BERTAUT_OPENCODE_BIN=opencode
+#   BERTAUT_OPENCODE_PROXY=
+#   BERTAUT_MODEL=...
 #   GITHUB_TOKEN=...                  optional HTTPS clone/pull
 #
 # The script is idempotent. It never prints .env values.
@@ -168,8 +168,8 @@ install_opencode() {
 }
 
 install_opencode_agent() {
-  local src="$APP_DIR/deploy/opencode/agent/pokowi.md"
-  local dst="$HOME/.config/opencode/agent/pokowi.md"
+  local src="$APP_DIR/deploy/opencode/agent/bertaut.md"
+  local dst="$HOME/.config/opencode/agent/bertaut.md"
 
   if [ ! -f "$src" ]; then
     warn "agent file missing in repo: $src"; return 1
@@ -177,10 +177,10 @@ install_opencode_agent() {
 
   mkdir -p "$(dirname "$dst")"
   if cmp -s "$src" "$dst"; then
-    log "OpenCode agent pokowi sudah terpasang"
+    log "OpenCode agent bertaut sudah terpasang"
   else
     cp "$src" "$dst"
-    log "OpenCode agent pokowi dipasang di $dst"
+    log "OpenCode agent bertaut dipasang di $dst"
   fi
 }
 
@@ -323,31 +323,31 @@ ensure_env() {
     set_env CLIENT_ID "$client"
   fi
 
-  if [ -n "${POKOWI_PROVIDER:-}" ]; then
-    set_env POKOWI_PROVIDER "$POKOWI_PROVIDER"
-  elif ! grep -q '^POKOWI_PROVIDER=' "$env_file"; then
-    set_env POKOWI_PROVIDER pollinations
+  if [ -n "${BERTAUT_PROVIDER:-}" ]; then
+    set_env BERTAUT_PROVIDER "$BERTAUT_PROVIDER"
+  elif ! grep -q '^BERTAUT_PROVIDER=' "$env_file"; then
+    set_env BERTAUT_PROVIDER pollinations
   fi
 
-  provider="$(env_value POKOWI_PROVIDER)"
+  provider="$(env_value BERTAUT_PROVIDER)"
   if [ "$provider" = "opencode" ]; then
-    if [ -n "${POKOWI_OPENCODE_BIN:-}" ]; then
-      set_env POKOWI_OPENCODE_BIN "$POKOWI_OPENCODE_BIN"
-    elif ! grep -q '^POKOWI_OPENCODE_BIN=' "$env_file"; then
-      set_env POKOWI_OPENCODE_BIN opencode
+    if [ -n "${BERTAUT_OPENCODE_BIN:-}" ]; then
+      set_env BERTAUT_OPENCODE_BIN "$BERTAUT_OPENCODE_BIN"
+    elif ! grep -q '^BERTAUT_OPENCODE_BIN=' "$env_file"; then
+      set_env BERTAUT_OPENCODE_BIN opencode
     fi
-    if [ -n "${POKOWI_OPENCODE_PROXY:-}" ]; then
-      set_env POKOWI_OPENCODE_PROXY "$POKOWI_OPENCODE_PROXY"
-    elif ! grep -q '^POKOWI_OPENCODE_PROXY=' "$env_file"; then
-      set_env POKOWI_OPENCODE_PROXY ""
+    if [ -n "${BERTAUT_OPENCODE_PROXY:-}" ]; then
+      set_env BERTAUT_OPENCODE_PROXY "$BERTAUT_OPENCODE_PROXY"
+    elif ! grep -q '^BERTAUT_OPENCODE_PROXY=' "$env_file"; then
+      set_env BERTAUT_OPENCODE_PROXY ""
     fi
-    if [ -n "${POKOWI_MODEL:-}" ]; then
-      set_env POKOWI_MODEL "\"$POKOWI_MODEL\""
-    elif ! grep -q '^POKOWI_MODEL=' "$env_file"; then
-      set_env POKOWI_MODEL '"opencode/deepseek-v4.1-flash-free#high"'
+    if [ -n "${BERTAUT_MODEL:-}" ]; then
+      set_env BERTAUT_MODEL "\"$BERTAUT_MODEL\""
+    elif ! grep -q '^BERTAUT_MODEL=' "$env_file"; then
+      set_env BERTAUT_MODEL '"opencode/deepseek-v4.1-flash-free#high"'
     fi
-    if ! have "${POKOWI_OPENCODE_BIN:-opencode}"; then
-      warn "POKOWI_PROVIDER=opencode tapi binary '${POKOWI_OPENCODE_BIN:-opencode}' belum ada. Jalankan: ./setup.sh --with-opencode"
+    if ! have "${BERTAUT_OPENCODE_BIN:-opencode}"; then
+      warn "BERTAUT_PROVIDER=opencode tapi binary '${BERTAUT_OPENCODE_BIN:-opencode}' belum ada. Jalankan: ./setup.sh --with-opencode"
     fi
   fi
 
@@ -431,19 +431,19 @@ check() {
         warn "$key missing/placeholder in .env"; rc=1
       fi
     done
-    log "provider: $(env_value POKOWI_PROVIDER)"
-    provider="$(env_value POKOWI_PROVIDER)"
+    log "provider: $(env_value BERTAUT_PROVIDER)"
+    provider="$(env_value BERTAUT_PROVIDER)"
     if [ "$provider" = "opencode" ]; then
-      bin="$(env_value POKOWI_OPENCODE_BIN)"
+      bin="$(env_value BERTAUT_OPENCODE_BIN)"
       if [ -z "$bin" ] || ! command -v "$bin" >/dev/null 2>&1; then
-        warn "POKOWI_OPENCODE_BIN not executable: ${bin:-<empty>}"; rc=1
+        warn "BERTAUT_OPENCODE_BIN not executable: ${bin:-<empty>}"; rc=1
       elif timeout 25 "$bin" auth list 2>/dev/null | grep -qi 'no authenticated integrations'; then
         warn "OpenCode belum login (anonymous); jalankan: $bin auth login opencode --method device"; rc=1
       fi
-      if [ ! -f "$HOME/.config/opencode/agent/pokowi.md" ]; then
-        warn "OpenCode agent pokowi belum terpasang; jalankan ./setup.sh"; rc=1
-      elif ! cmp -s "$APP_DIR/deploy/opencode/agent/pokowi.md" "$HOME/.config/opencode/agent/pokowi.md"; then
-        warn "OpenCode agent pokowi beda dari repo; jalankan ./setup.sh untuk sinkron"; rc=1
+      if [ ! -f "$HOME/.config/opencode/agent/bertaut.md" ]; then
+        warn "OpenCode agent bertaut belum terpasang; jalankan ./setup.sh"; rc=1
+      elif ! cmp -s "$APP_DIR/deploy/opencode/agent/bertaut.md" "$HOME/.config/opencode/agent/bertaut.md"; then
+        warn "OpenCode agent bertaut beda dari repo; jalankan ./setup.sh untuk sinkron"; rc=1
       fi
     fi
   else

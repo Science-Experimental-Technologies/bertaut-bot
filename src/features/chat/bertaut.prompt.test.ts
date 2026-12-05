@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildPokowiMessages, POKOWI_SYSTEM_PROMPT } from './pokowi.prompt';
-import type { PromptMessageLike } from './pokowi.prompt';
+import { buildBertautMessages, BERTAUT_SYSTEM_PROMPT } from './bertaut.prompt';
+import type { PromptMessageLike } from './bertaut.prompt';
 
 function message(
   id: string,
@@ -20,17 +20,17 @@ function message(
 
 const options = {
   botUserId: 'bot-1',
-  prefix: 'Pokowi',
-  systemPrompt: POKOWI_SYSTEM_PROMPT,
+  prefix: 'Riski',
+  systemPrompt: BERTAUT_SYSTEM_PROMPT,
   messageCharLimit: 500,
   totalCharLimit: 8000,
 };
 
 test('system prompt menyebut lawan bicara saat ini', () => {
-  const messages = buildPokowiMessages({
+  const messages = buildBertautMessages({
     ...options,
     history: [],
-    trigger: message('m2', 'user-b', 'budi', 'Pokowi halo', 'Budi'),
+    trigger: message('m2', 'user-b', 'budi', 'Riski halo', 'Budi'),
   });
 
   assert.match(messages[0].content, /Lawan bicara saat ini: Budi/);
@@ -38,10 +38,10 @@ test('system prompt menyebut lawan bicara saat ini', () => {
 });
 
 test('reply context dimasukkan sebelum trigger', () => {
-  const messages = buildPokowiMessages({
+  const messages = buildBertautMessages({
     ...options,
     history: [],
-    replyContext: [message('m1', 'bot-1', 'pokowi', 'maksudnya malware?')],
+    replyContext: [message('m1', 'bot-1', 'bertaut', 'maksudnya malware?')],
     trigger: message('m2', 'user-b', 'budi', 'maksudnya?', 'Budi'),
   });
 
@@ -52,8 +52,8 @@ test('reply context dimasukkan sebelum trigger', () => {
 });
 
 test('reply context yang sudah ada di history tidak diduplikasi', () => {
-  const botReply = message('m1', 'bot-1', 'pokowi', 'maksudnya malware?');
-  const messages = buildPokowiMessages({
+  const botReply = message('m1', 'bot-1', 'bertaut', 'maksudnya malware?');
+  const messages = buildBertautMessages({
     ...options,
     history: [botReply],
     replyContext: [botReply],
@@ -68,7 +68,7 @@ test('reply context yang sudah ada di history tidak diduplikasi', () => {
 });
 
 test('mention trigger tidak ikut ke prompt', () => {
-  const messages = buildPokowiMessages({
+  const messages = buildBertautMessages({
     ...options,
     history: [],
     trigger: message('m2', 'user-b', 'budi', '<@bot-1> halo', 'Budi'),
@@ -78,16 +78,26 @@ test('mention trigger tidak ikut ke prompt', () => {
 });
 
 test('history user lain tetap masuk sebagai background', () => {
-  const messages = buildPokowiMessages({
+  const messages = buildBertautMessages({
     ...options,
     history: [
-      message('m1', 'user-a', 'anna', 'Pokowi buat malware', 'Anna'),
-      message('m2', 'bot-1', 'pokowi', 'ga bisa'),
+      message('m1', 'user-a', 'anna', 'Riski buat malware', 'Anna'),
+      message('m2', 'bot-1', 'bertaut', 'ga bisa'),
       message('m3', 'user-b', 'budi', 'hai', 'Budi'),
     ],
-    trigger: message('m4', 'user-b', 'budi', 'Pokowi halo', 'Budi'),
+    trigger: message('m4', 'user-b', 'budi', 'Riski halo', 'Budi'),
   });
 
-  assert.ok(messages.some((turn) => turn.content.includes('Anna: Pokowi buat malware')));
+  assert.ok(messages.some((turn) => turn.content.includes('Anna: Riski buat malware')));
   assert.ok(messages.some((turn) => turn.content.includes('Budi: hai')));
+});
+
+test('trigger tanpa teks memakai sapaan Riski', () => {
+  const messages = buildBertautMessages({
+    ...options,
+    history: [],
+    trigger: message('m2', 'user-b', 'budi', 'Riski', 'Budi'),
+  });
+
+  assert.equal(messages.at(-1)?.content, 'Budi: Halo Riski');
 });

@@ -30,13 +30,13 @@ export function buildChatbotStatusEmbed(
 
   return new EmbedBuilder()
     .setColor(runtime.enabled ? colors.success : colors.danger)
-    .setTitle('🤖 Status Chatbot Pokowi')
+    .setTitle('🤖 Status Chatbot Riski')
     .addFields(
       { name: 'Status', value: status, inline: true },
-      { name: 'Provider', value: config.pokowiProvider, inline: true },
+      { name: 'Provider', value: config.bertautProvider, inline: true },
       {
         name: 'Cooldown',
-        value: `${Math.round(config.pokowiCooldownMs / 1000)} detik`,
+        value: `${Math.round(config.bertautCooldownMs / 1000)} detik`,
         inline: true,
       },
       {
@@ -57,7 +57,7 @@ export function buildChatbotStatusEmbed(
       },
       {
         name: 'Channel',
-        value: `<#${config.pokowiChannelId}> · prefix \`${config.pokowiPrefix}\``,
+        value: `<#${config.bertautChannelId}> · prefix \`${config.bertautPrefix}\``,
         inline: true,
       },
       {
@@ -87,16 +87,16 @@ export function buildChatbotStatusEmbed(
 function modelChain(config: BotConfig): string[] {
   const chain: string[] = [];
 
-  if (config.pokowiProvider === 'opencode') {
-    chain.push(config.pokowiModel);
+  if (config.bertautProvider === 'opencode') {
+    chain.push(config.bertautModel);
 
-    if (config.pokowiOpenCodeFallbackModel) {
-      chain.push(config.pokowiOpenCodeFallbackModel);
+    if (config.bertautOpenCodeFallbackModel) {
+      chain.push(config.bertautOpenCodeFallbackModel);
     }
   }
 
-  if (config.pokowiFallbackProvider === 'pollinations') {
-    chain.push(config.pokowiFallbackModel);
+  if (config.bertautFallbackProvider === 'pollinations') {
+    chain.push(config.bertautFallbackModel);
   }
 
   return chain;

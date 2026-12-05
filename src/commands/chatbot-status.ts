@@ -12,7 +12,7 @@ export class ChatbotStatusCommand extends Command {
     registry.registerChatInputCommand((builder) =>
       builder
         .setName('chatbot-status')
-        .setDescription('Status chatbot Pokowi: provider, rantai model, dan aktivitas')
+        .setDescription('Status chatbot Riski: provider, rantai model, dan aktivitas')
         .setDefaultMemberPermissions(8),
     );
   }
@@ -20,7 +20,7 @@ export class ChatbotStatusCommand extends Command {
   public override async chatInputRun(interaction: ChatInputCommandInteraction): Promise<void> {
     const client = currentClient();
     const runtime: ChatbotStatusRuntime = {
-      ...client.services.pokowi.getStatus(),
+      ...client.services.bertaut.getStatus(),
       uptimeMs: Math.round(process.uptime() * 1000),
       memoryMb: Math.round(process.memoryUsage().heapUsed / 1024 / 1024),
       pingMs: Math.round(interaction.client.ws.ping),

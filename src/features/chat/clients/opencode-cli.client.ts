@@ -47,7 +47,7 @@ export class OpenCodeCliClient {
     };
 
     for (const key of Object.keys(env)) {
-      if (key.startsWith('DISCORD_') || key.startsWith('POKOWI_')) {
+      if (key.startsWith('DISCORD_') || key.startsWith('BERTAUT_')) {
         delete env[key];
       }
     }
@@ -231,7 +231,7 @@ function flattenMessages(messages: ChatTurn[]): string {
   });
 
   blocks.push(
-    '[Instruction]\nBalas sebagai Pokowi. Jangan memakai tool. Jangan menampilkan label [Assistant].',
+    '[Instruction]\nBalas sebagai Riski. Jangan memakai tool. Jangan menampilkan label [Assistant].',
   );
 
   return blocks.join('\n\n');

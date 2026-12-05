@@ -22,7 +22,7 @@ const ALLOWED_ENV_KEYS = [
 
 /**
  * Child process OpenCode tidak boleh mewarisi seluruh environment bot:
- * DISCORD_TOKEN/POKOWI_API_KEY/INSTABOX_API_KEY akan ikut terbaca CLI pihak ketiga.
+ * DISCORD_TOKEN/BERTAUT_API_KEY/INSTABOX_API_KEY akan ikut terbaca CLI pihak ketiga.
  * Allowlist ini cukup untuk auth OpenCode (HOME/XDG) dan jaringan (proxy/CA).
  */
 export function pickChildEnv(source: NodeJS.ProcessEnv): Record<string, string> {

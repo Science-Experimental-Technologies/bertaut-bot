@@ -6,11 +6,11 @@ import { buildChatbotStatusEmbed, ChatbotStatusRuntime } from './status.embed';
 const config = new BotConfig({
   DISCORD_TOKEN: 'test-token',
   CLIENT_ID: 'test-client',
-  POKOWI_PROVIDER: 'opencode',
-  POKOWI_MODEL: 'nvidia/stepfun-ai/step-5-preview',
-  POKOWI_OPENCODE_FALLBACK_MODEL: 'opencode/mimo-v2.6-flash-free',
-  POKOWI_FALLBACK_PROVIDER: 'pollinations',
-  POKOWI_FALLBACK_MODEL: 'openai-fast',
+  BERTAUT_PROVIDER: 'opencode',
+  BERTAUT_MODEL: 'nvidia/stepfun-ai/step-5-preview',
+  BERTAUT_OPENCODE_FALLBACK_MODEL: 'opencode/mimo-v2.6-flash-free',
+  BERTAUT_FALLBACK_PROVIDER: 'pollinations',
+  BERTAUT_FALLBACK_MODEL: 'openai-fast',
 });
 
 function runtime(overrides: Partial<ChatbotStatusRuntime> = {}): ChatbotStatusRuntime {
@@ -44,6 +44,7 @@ test('embed menampilkan tier terakhir dan hitungan error', () => {
 
   assert.match(values, /nvidia\/stepfun-ai\/step-5-preview/);
   assert.match(values, /error 0/);
+  assert.match(embed.toJSON().title ?? '', /Status Chatbot Riski/);
 });
 
 test('embed menandai chatbot nonaktif', () => {

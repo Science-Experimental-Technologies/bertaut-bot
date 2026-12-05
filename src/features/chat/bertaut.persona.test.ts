@@ -3,14 +3,14 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 
-import { POKOWI_SYSTEM_PROMPT } from './pokowi.prompt';
+import { BERTAUT_SYSTEM_PROMPT } from './bertaut.prompt';
 
-const agentPath = path.resolve(process.cwd(), 'deploy/opencode/agent/pokowi.md');
+const agentPath = path.resolve(process.cwd(), 'deploy/opencode/agent/bertaut.md');
 
 const VOICE_MARKERS = ['wkwk', '😭', '💀', 'gw', 'lu', 'slang', 'emoji'];
 
 test('system prompt carries the gen-z voice markers', () => {
-  const prompt = POKOWI_SYSTEM_PROMPT.toLowerCase();
+  const prompt = BERTAUT_SYSTEM_PROMPT.toLowerCase();
 
   for (const marker of VOICE_MARKERS) {
     assert.ok(prompt.includes(marker.toLowerCase()), `system prompt missing "${marker}"`);
@@ -27,8 +27,8 @@ test('agent prompt carries the same gen-z voice markers', () => {
 
 test('system prompt stays small enough for per-message use', () => {
   assert.ok(
-    POKOWI_SYSTEM_PROMPT.length < 6_000,
-    `system prompt too long: ${POKOWI_SYSTEM_PROMPT.length} chars`,
+    BERTAUT_SYSTEM_PROMPT.length < 6_000,
+    `system prompt too long: ${BERTAUT_SYSTEM_PROMPT.length} chars`,
   );
 });
 
@@ -40,10 +40,12 @@ test('agent prompt keeps every tool disabled', () => {
 });
 
 test('prompt memakai persona cowok biasa, bukan bot', () => {
-  const prompt = POKOWI_SYSTEM_PROMPT.toLowerCase();
+  const prompt = BERTAUT_SYSTEM_PROMPT.toLowerCase();
 
   assert.match(prompt, /cowok biasa/);
   assert.match(prompt, /jangan klaim 100% manusia/);
+  assert.match(prompt, /kamu riski/);
+  assert.doesNotMatch(prompt, /pokowi/);
   assert.doesNotMatch(prompt, /bot sih wkwk/);
   assert.doesNotMatch(prompt, /jangan mengaku manusia/);
 });
@@ -53,6 +55,8 @@ test('agent prompt memakai persona cowok biasa, bukan bot', () => {
 
   assert.match(agent, /cowok biasa/);
   assert.match(agent, /jangan klaim 100% manusia/);
+  assert.match(agent, /kamu riski/);
+  assert.doesNotMatch(agent, /pokowi/);
   assert.doesNotMatch(agent, /bot sih wkwk/);
   assert.doesNotMatch(agent, /jangan mengaku manusia/);
 });
