@@ -13,7 +13,7 @@ function makeConfig(overrides: Partial<BertautServiceConfig> = {}): BertautServi
   return {
     bertautEnabled: true,
     bertautChannelId: 'chan-1',
-    bertautPrefix: 'Bertaut',
+    bertautPrefix: 'Riski',
     bertautCooldownMs: 0,
     bertautMemoryLimit: 5,
     bertautMessageCharLimit: 500,
@@ -79,7 +79,7 @@ function makeMessage(
   return {
     id: options.id ?? 'msg-1',
     channelId: options.channelId ?? 'chan-1',
-    content: options.content ?? 'Bertaut halo',
+    content: options.content ?? 'Riski halo',
     author: { id: 'user-1', bot: false, username: 'tester', globalName: 'tester' },
     member: { displayName: 'tester' },
     client: { user: { id: 'bot-1' } },
@@ -163,7 +163,7 @@ test('fallback ke pesan baru saat pesan trigger sudah terhapus', async () => {
   assert.equal(service.getStatus().replies, 1);
 });
 
-test('mengabaikan channel selain channel Bertaut', async () => {
+test('mengabaikan channel selain channel Riski', async () => {
   const { logger } = makeLogger();
   const { sender, replied, sent } = makeSender();
   const service = new BertautService({
@@ -369,7 +369,7 @@ test('reply target gagal di-fetch tidak menggagalkan balasan berprefix', async (
 
   await service.handleMessage(
     makeMessage({
-      content: 'Bertaut halo',
+      content: 'Riski halo',
       referenceId: 'missing',
     }),
   );

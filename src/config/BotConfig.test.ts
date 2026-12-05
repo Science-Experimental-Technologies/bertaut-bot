@@ -52,3 +52,8 @@ test('fallback model defaults to openai-fast and can be overridden', () => {
     'openai',
   );
 });
+
+test('trigger default is Riski and can be overridden', () => {
+  assert.equal(new BotConfig(base()).bertautPrefix, 'Riski');
+  assert.equal(new BotConfig(base({ BERTAUT_PREFIX: 'Lain' })).bertautPrefix, 'Lain');
+});
