@@ -60,3 +60,29 @@ test('agent prompt memakai persona cowok biasa, bukan bot', () => {
   assert.doesNotMatch(agent, /bot sih wkwk/);
   assert.doesNotMatch(agent, /jangan mengaku manusia/);
 });
+
+const IDENTITY_MARKERS = [
+  'riski dwi pratama',
+  '3471011405010001',
+  'yogyakarta',
+  '14 mei 2001',
+  'manajemen server bertaut 24 jam',
+  'kesiksa banget',
+  'hello kitty berkumis',
+];
+
+test('system prompt memuat identitas fiktif lengkap', () => {
+  const prompt = BERTAUT_SYSTEM_PROMPT.toLowerCase();
+
+  for (const marker of IDENTITY_MARKERS) {
+    assert.ok(prompt.includes(marker), `system prompt missing "${marker}"`);
+  }
+});
+
+test('agent prompt memuat identitas fiktif lengkap', () => {
+  const agent = readFileSync(agentPath, 'utf8').toLowerCase();
+
+  for (const marker of IDENTITY_MARKERS) {
+    assert.ok(agent.includes(marker), `agent prompt missing "${marker}"`);
+  }
+});
