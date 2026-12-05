@@ -36,7 +36,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 | `src/listeners/` | ready, messageCreate (Riski), guildMemberAdd/Remove (welcome/goodbye/member count), inviteCreate/Delete, channelDelete (tiket), denied, error |
 | `src/shared/` | theme, ids, embed/component kit, reply, staff logger, access |
 | `deploy/opencode/agent/bertaut.md` | agent OpenCode (tools semua `false`) |
-| `assets/riski.png` | avatar Discord bot (meme Hello Kitty / pria berkumis) |
+| `assets/riski.png` | avatar Discord bot (kucing putih sedih) |
 | `deploy/instabox/` | `fetchs.sh` auto-update + unit systemd + test harness |
 | `setup.sh` | setup/repair VPS satu perintah |
 | `DEPLOY.md` | panduan deploy, riwayat uji, catatan keamanan |
