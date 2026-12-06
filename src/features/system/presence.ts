@@ -1,3 +1,4 @@
+import os from 'node:os';
 import { ActivityType, type ActivitiesOptions, type PresenceData } from 'discord.js';
 
 export interface PresenceTarget {
@@ -5,6 +6,10 @@ export interface PresenceTarget {
 }
 
 type IntervalScheduler = (callback: () => void, ms: number) => ReturnType<typeof setInterval>;
+
+export function hostUptimeMs(readUptimeSec: () => number = () => os.uptime()): number {
+  return Math.max(0, readUptimeSec()) * 1000;
+}
 
 export function formatUptime(ms: number): string {
   const totalMinutes = Math.floor(Math.max(0, ms) / 60_000);

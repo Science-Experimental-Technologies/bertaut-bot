@@ -31,7 +31,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 | `src/features/chat/` | Riski service, prompt/persona, logic, status embed |
 | `src/features/chat/clients/` | OpenCode CLI, OpenAI-compatible, fallback chain, env allowlist |
 | `src/features/voice/` | stay-vc store/service/connector: bot menetap di VC agar timer ruang tidak reset |
-| `src/features/system/` | embed ping, server-info, info, presence uptime |
+| `src/features/system/` | embed ping, server-info, info, presence uptime host |
 | `src/commands/` | 9 slash command Sapphire, semua `StaffOnly` dan hanya bisa dipakai di kategori Staff |
 | `src/interaction-handlers/` | 5 tombol tiket/verifikasi (base class + registry di `src/core/`) |
 | `src/listeners/` | ready, messageCreate (Riski), guildMemberAdd/Remove (welcome/goodbye/member count), inviteCreate/Delete, channelDelete (tiket), denied, error |
@@ -45,7 +45,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 ## Perintah
 
 ```bash
-npm test                 # tsx --test "src/**/*.test.ts"  (175 test)
+npm test                 # tsx --test "src/**/*.test.ts"  (176 test)
 npm run test:integration # tsx --test "src/**/*.itest.ts" (5 test, spawn OpenCode fixture)
 npm run typecheck
 npm run build

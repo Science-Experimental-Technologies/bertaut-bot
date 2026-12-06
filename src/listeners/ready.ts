@@ -2,7 +2,7 @@ import { Listener } from '@sapphire/framework';
 import { Events, type Guild } from 'discord.js';
 import { currentClient } from '../client';
 import type { PanelManager } from '../core/panel.manager';
-import { startPresenceUpdater } from '../features/system/presence';
+import { hostUptimeMs, startPresenceUpdater } from '../features/system/presence';
 
 export interface ReadyDependencies {
   ticketPanel: Pick<PanelManager, 'ensure'>;
@@ -67,7 +67,7 @@ export class ReadyListener extends Listener {
         presence: {
           start: () => {
             if (client.user) {
-              startPresenceUpdater(client.user, () => process.uptime() * 1000);
+              startPresenceUpdater(client.user, hostUptimeMs);
             }
           },
         },

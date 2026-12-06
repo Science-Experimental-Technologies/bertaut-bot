@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ActivityType, type PresenceData } from 'discord.js';
-import { buildPresenceActivity, formatUptime, startPresenceUpdater } from './presence';
+import {
+  buildPresenceActivity,
+  formatUptime,
+  hostUptimeMs,
+  startPresenceUpdater,
+} from './presence';
 
 test('formatUptime menampilkan menit, jam, dan hari', () => {
   assert.equal(formatUptime(0), '0m');
@@ -37,6 +42,13 @@ test('startPresenceUpdater langsung mengirim presence dnd', () => {
   assert.equal(sent[0]?.status, 'dnd');
   assert.equal(sent[0]?.activities?.[0]?.name, 'BERTAUT • uptime 0m');
   assert.equal(sent[0]?.activities?.[0]?.type, ActivityType.Watching);
+});
+
+test('hostUptimeMs memakai uptime host dalam milidetik', () => {
+  assert.equal(
+    hostUptimeMs(() => 278_068),
+    278_068_000,
+  );
 });
 
 test('startPresenceUpdater memperbarui uptime tiap interval', () => {
