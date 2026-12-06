@@ -59,6 +59,7 @@ export class StayVcService {
       return null;
     }
 
+    this.options.logger.info(`stay-vc: memulihkan koneksi ke channel ${state.channelId}`);
     this.channelId = state.channelId;
     this.joinedAt = state.joinedAt;
     this.attempts = 0;
@@ -77,6 +78,7 @@ export class StayVcService {
   leave(): void {
     this.clearTimers();
     this.destroyConnection();
+    this.options.logger.info('stay-vc: dihentikan');
     this.channelId = null;
     this.joinedAt = null;
     this.attempts = 0;
@@ -142,6 +144,7 @@ export class StayVcService {
       this.retryDelay = 0;
       this.lastError = null;
       this.clearRetryTimer();
+      this.options.logger.info(`stay-vc: tersambung ke channel ${this.channelId ?? '?'}`);
       return;
     }
 
@@ -164,6 +167,9 @@ export class StayVcService {
     const delay = this.retryDelayMs();
     this.retryDelay = delay;
     this.attempts += 1;
+    this.options.logger.warn(
+      `stay-vc: koneksi terputus, mencoba lagi dalam ${delay} ms (percobaan ${this.attempts})`,
+    );
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;
       void this.tick();

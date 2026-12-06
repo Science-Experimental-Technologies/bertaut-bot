@@ -65,7 +65,11 @@ function setup() {
     guildId: GUILD_ID,
     store,
     connector,
-    logger: { error: (error) => errors.push(error), warn: () => undefined },
+    logger: {
+      error: (error) => errors.push(error),
+      warn: () => undefined,
+      info: () => undefined,
+    },
     now: () => now,
     watchdogMs: 60_000,
   });
