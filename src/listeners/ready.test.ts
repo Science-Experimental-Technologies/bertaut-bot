@@ -4,7 +4,15 @@ import type { Guild } from 'discord.js';
 import { createReadyRunner, type ReadyDependencies } from './ready';
 
 function fakes() {
-  const calls = { ticket: 0, verification: 0, cleanup: 0, invites: 0, memberCount: 0, stayVc: 0 };
+  const calls = {
+    ticket: 0,
+    verification: 0,
+    cleanup: 0,
+    invites: 0,
+    memberCount: 0,
+    stayVc: 0,
+    presence: 0,
+  };
 
   const deps: ReadyDependencies = {
     ticketPanel: {
@@ -39,6 +47,11 @@ function fakes() {
         return null;
       },
     },
+    presence: {
+      start() {
+        calls.presence += 1;
+      },
+    },
   };
 
   return { deps, calls };
@@ -56,6 +69,7 @@ test('ready menjalankan panel dan cleanup sekali', async () => {
     invites: 1,
     memberCount: 1,
     stayVc: 1,
+    presence: 1,
   });
 });
 
@@ -73,5 +87,6 @@ test('ready berikutnya tidak mengulang pekerjaan boot', async () => {
     invites: 1,
     memberCount: 1,
     stayVc: 1,
+    presence: 1,
   });
 });

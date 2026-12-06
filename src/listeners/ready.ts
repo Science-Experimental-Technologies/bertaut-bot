@@ -1,7 +1,8 @@
 import { Listener } from '@sapphire/framework';
-import { ActivityType, Events, type Guild } from 'discord.js';
+import { Events, type Guild } from 'discord.js';
 import { currentClient } from '../client';
 import type { PanelManager } from '../core/panel.manager';
+import { startPresenceUpdater } from '../features/system/presence';
 
 export interface ReadyDependencies {
   ticketPanel: Pick<PanelManager, 'ensure'>;
@@ -10,6 +11,7 @@ export interface ReadyDependencies {
   invites: { seed(guild: Guild): Promise<void> };
   memberCount: { ensure(guild: Guild): Promise<void> };
   stayVc: { restore(): Promise<unknown> };
+  presence: { start(): void };
 }
 
 export type ReadyRunner = (deps: ReadyDependencies, guild: Guild) => Promise<void>;
@@ -28,6 +30,7 @@ export function createReadyRunner(): ReadyRunner {
 
     ran = true;
 
+    deps.presence.start();
     await deps.invites.seed(guild);
     await deps.stayVc.restore();
     await deps.ticketPanel.ensure(false);
@@ -46,10 +49,6 @@ export class ReadyListener extends Listener {
 
   async run(): Promise<void> {
     const client = currentClient();
-    client.user?.setPresence({
-      status: 'dnd',
-      activities: [{ name: 'BERTAUT', type: ActivityType.Watching }],
-    });
     const guild = await client.guilds.fetch(client.config.guildId).catch(() => null);
 
     if (!guild) {
@@ -65,6 +64,13 @@ export class ReadyListener extends Listener {
         invites: client.services.invites,
         memberCount: client.services.memberCount,
         stayVc: client.services.stayVc,
+        presence: {
+          start: () => {
+            if (client.user) {
+              startPresenceUpdater(client.user, () => process.uptime() * 1000);
+            }
+          },
+        },
       },
       guild,
     );

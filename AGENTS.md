@@ -31,13 +31,13 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 | `src/features/chat/` | Riski service, prompt/persona, logic, status embed |
 | `src/features/chat/clients/` | OpenCode CLI, OpenAI-compatible, fallback chain, env allowlist |
 | `src/features/voice/` | stay-vc store/service/connector: bot menetap di VC agar timer ruang tidak reset |
-| `src/features/system/` | embed ping, server-info, info |
+| `src/features/system/` | embed ping, server-info, info, presence uptime |
 | `src/commands/` | 9 slash command Sapphire, semua `StaffOnly` dan hanya bisa dipakai di kategori Staff |
 | `src/interaction-handlers/` | 5 tombol tiket/verifikasi (base class + registry di `src/core/`) |
 | `src/listeners/` | ready, messageCreate (Riski), guildMemberAdd/Remove (welcome/goodbye/member count), inviteCreate/Delete, channelDelete (tiket), denied, error |
 | `src/shared/` | theme, ids, embed/component kit, reply, staff logger, access |
 | `deploy/opencode/agent/bertaut.md` | agent OpenCode (tools semua `false`) |
-| `assets/riski.png` | avatar Discord bot (kucing putih sedih) |
+| `assets/riski.png` | avatar Discord bot (kucing putih, foto terbaru) |
 | `deploy/instabox/` | `fetchs.sh` auto-update + unit systemd + test harness |
 | `setup.sh` | setup/repair VPS satu perintah |
 | `DEPLOY.md` | panduan deploy, riwayat uji, catatan keamanan |
@@ -45,7 +45,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 ## Perintah
 
 ```bash
-npm test                 # tsx --test "src/**/*.test.ts"  (171 test)
+npm test                 # tsx --test "src/**/*.test.ts"  (175 test)
 npm run test:integration # tsx --test "src/**/*.itest.ts" (5 test, spawn OpenCode fixture)
 npm run typecheck
 npm run build
