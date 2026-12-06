@@ -9,6 +9,7 @@ export interface ReadyDependencies {
   tickets: { cleanupStale(guild: Guild): Promise<number> };
   invites: { seed(guild: Guild): Promise<void> };
   memberCount: { ensure(guild: Guild): Promise<void> };
+  stayVc: { restore(): Promise<unknown> };
 }
 
 export type ReadyRunner = (deps: ReadyDependencies, guild: Guild) => Promise<void>;
@@ -28,6 +29,7 @@ export function createReadyRunner(): ReadyRunner {
     ran = true;
 
     await deps.invites.seed(guild);
+    await deps.stayVc.restore();
     await deps.ticketPanel.ensure(false);
     await deps.verificationPanel.ensure(false);
     await deps.tickets.cleanupStale(guild);
@@ -62,6 +64,7 @@ export class ReadyListener extends Listener {
         tickets: client.services.tickets,
         invites: client.services.invites,
         memberCount: client.services.memberCount,
+        stayVc: client.services.stayVc,
       },
       guild,
     );

@@ -22,6 +22,9 @@ import { InviteTracker } from '../features/welcome/invite.tracker';
 import { WelcomeService } from '../features/welcome/welcome.service';
 import { WelcomeViews } from '../features/welcome/welcome.views';
 import { MemberCountService } from '../features/member-count/member-count.service';
+import { StayVcService } from '../features/voice/stay-vc.service';
+import { StayVcStore } from '../features/voice/stay-vc.store';
+import { DiscordVoiceConnector } from '../features/voice/stay-vc.connector';
 
 export interface PanelServices {
   ticket: TicketPanelManager;
@@ -35,6 +38,7 @@ export interface Services {
   invites: InviteTracker;
   memberCount: MemberCountService;
   bertaut: BertautService;
+  stayVc: StayVcService;
   staffLogger: StaffLogger;
   panels: PanelServices;
 }
@@ -100,6 +104,13 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
 
   const bertaut = new BertautService({ config, ai, logger: staffLogger });
 
+  const stayVc = new StayVcService({
+    guildId: config.guildId,
+    store: new StayVcStore(path.join(config.dataDir, 'stay-vc.json')),
+    connector: new DiscordVoiceConnector(client),
+    logger: client.logger,
+  });
+
   const ticketPanel = new TicketPanelManager(
     client,
     { name: 'ticket', guildId: config.guildId, channelId: config.ticketPanelChannelId },
@@ -122,6 +133,7 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
     invites,
     memberCount,
     bertaut,
+    stayVc,
     staffLogger,
     panels: { ticket: ticketPanel, verification: verificationPanel },
   };

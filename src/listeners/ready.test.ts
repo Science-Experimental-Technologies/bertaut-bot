@@ -4,7 +4,7 @@ import type { Guild } from 'discord.js';
 import { createReadyRunner, type ReadyDependencies } from './ready';
 
 function fakes() {
-  const calls = { ticket: 0, verification: 0, cleanup: 0, invites: 0, memberCount: 0 };
+  const calls = { ticket: 0, verification: 0, cleanup: 0, invites: 0, memberCount: 0, stayVc: 0 };
 
   const deps: ReadyDependencies = {
     ticketPanel: {
@@ -33,6 +33,12 @@ function fakes() {
         calls.memberCount += 1;
       },
     },
+    stayVc: {
+      async restore() {
+        calls.stayVc += 1;
+        return null;
+      },
+    },
   };
 
   return { deps, calls };
@@ -43,7 +49,14 @@ test('ready menjalankan panel dan cleanup sekali', async () => {
 
   await createReadyRunner()(deps, {} as Guild);
 
-  assert.deepEqual(calls, { ticket: 1, verification: 1, cleanup: 1, invites: 1, memberCount: 1 });
+  assert.deepEqual(calls, {
+    ticket: 1,
+    verification: 1,
+    cleanup: 1,
+    invites: 1,
+    memberCount: 1,
+    stayVc: 1,
+  });
 });
 
 test('ready berikutnya tidak mengulang pekerjaan boot', async () => {
@@ -53,5 +66,12 @@ test('ready berikutnya tidak mengulang pekerjaan boot', async () => {
   await run(deps, {} as Guild);
   await run(deps, {} as Guild);
 
-  assert.deepEqual(calls, { ticket: 1, verification: 1, cleanup: 1, invites: 1, memberCount: 1 });
+  assert.deepEqual(calls, {
+    ticket: 1,
+    verification: 1,
+    cleanup: 1,
+    invites: 1,
+    memberCount: 1,
+    stayVc: 1,
+  });
 });

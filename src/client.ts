@@ -20,6 +20,7 @@ export function buildClientOptions(config: BotConfig): BertautClientOptions {
     intents: [
       GatewayIntentBits.Guilds,
       GatewayIntentBits.GuildMembers,
+      GatewayIntentBits.GuildVoiceStates,
       GatewayIntentBits.GuildMessages,
       GatewayIntentBits.MessageContent,
     ],
