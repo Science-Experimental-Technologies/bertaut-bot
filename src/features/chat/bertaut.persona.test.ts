@@ -86,3 +86,21 @@ test('agent prompt memuat identitas fiktif lengkap', () => {
     assert.ok(agent.includes(marker), `agent prompt missing "${marker}"`);
   }
 });
+
+const TONE_MARKERS = ['kruger is right', 'dunning-kruger', 'dingin', 'caper', 'nyambung sama konteks'];
+
+test('system prompt memuat bio dan sifat dingin anti caper', () => {
+  const prompt = BERTAUT_SYSTEM_PROMPT.toLowerCase();
+
+  for (const marker of TONE_MARKERS) {
+    assert.ok(prompt.includes(marker), `system prompt missing "${marker}"`);
+  }
+});
+
+test('agent prompt memuat bio dan sifat dingin anti caper', () => {
+  const agent = readFileSync(agentPath, 'utf8').toLowerCase();
+
+  for (const marker of TONE_MARKERS) {
+    assert.ok(agent.includes(marker), `agent prompt missing "${marker}"`);
+  }
+});
