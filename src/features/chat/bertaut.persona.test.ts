@@ -68,7 +68,7 @@ const IDENTITY_MARKERS = [
   '14 mei 2001',
   'manajemen server bertaut 24 jam',
   'kesiksa banget',
-  'hello kitty berkumis',
+  'kucing putih',
 ];
 
 test('system prompt memuat identitas fiktif lengkap', () => {
