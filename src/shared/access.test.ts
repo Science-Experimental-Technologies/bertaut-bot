@@ -4,6 +4,7 @@ import {
   hasStaffRole,
   isInCategory,
   staffCommandDenial,
+  staffRoleDenial,
   STAFF_CHANNEL_DENIED_MESSAGE,
   STAFF_DENIED_MESSAGE,
 } from './access';
@@ -45,4 +46,10 @@ test('staff command ditolak di luar kategori staff', () => {
 
 test('pesan penolakan channel menyebut kategori staff', () => {
   assert.match(STAFF_CHANNEL_DENIED_MESSAGE, /kategori staff/i);
+});
+
+test('staff role tanpa batas kategori tetap butuh role staff', () => {
+  assert.equal(staffRoleDenial(['staff'], 'staff'), null);
+  assert.equal(staffRoleDenial(['member'], 'staff'), STAFF_DENIED_MESSAGE);
+  assert.equal(staffRoleDenial([], 'staff'), STAFF_DENIED_MESSAGE);
 });

@@ -2,6 +2,7 @@ import { AllFlowsPrecondition, type Command, type Precondition } from '@sapphire
 import type { ChatInputCommandInteraction } from 'discord.js';
 import { currentClient } from '../client';
 import { staffCommandDenial } from '../shared/access';
+import { memberRoleIds } from '../shared/member-roles';
 
 declare module '@sapphire/framework' {
   interface Preconditions {
@@ -17,7 +18,7 @@ export class StaffOnly extends AllFlowsPrecondition {
   ): Precondition.Result {
     const config = currentClient().config;
     const denial = staffCommandDenial(
-      memberRoleIds(interaction),
+      memberRoleIds(interaction.member),
       interaction.channel,
       config.commandRoleId,
       config.commandCategoryId,
@@ -37,24 +38,4 @@ export class StaffOnly extends AllFlowsPrecondition {
   public override contextMenuRun(): Precondition.Result {
     return this.ok();
   }
-}
-
-function memberRoleIds(interaction: ChatInputCommandInteraction): string[] {
-  const member = interaction.member;
-
-  if (!member) {
-    return [];
-  }
-
-  const roles = (member as { roles?: unknown }).roles;
-
-  if (roles && typeof roles === 'object' && 'cache' in roles) {
-    return [...(roles as { cache: Map<string, unknown> }).cache.keys()];
-  }
-
-  if (Array.isArray(roles)) {
-    return roles as string[];
-  }
-
-  return [];
 }

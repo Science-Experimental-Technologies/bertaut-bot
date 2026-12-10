@@ -28,14 +28,27 @@ export function isInCategory(channel: unknown, categoryId: string): boolean {
   return parentId === categoryId;
 }
 
+export function staffRoleDenial(
+  roleIds: Iterable<string>,
+  commandRoleId: string,
+): string | null {
+  if (!hasStaffRole(roleIds, commandRoleId)) {
+    return STAFF_DENIED_MESSAGE;
+  }
+
+  return null;
+}
+
 export function staffCommandDenial(
   roleIds: Iterable<string>,
   channel: unknown,
   commandRoleId: string,
   commandCategoryId: string,
 ): string | null {
-  if (!hasStaffRole(roleIds, commandRoleId)) {
-    return STAFF_DENIED_MESSAGE;
+  const roleDenial = staffRoleDenial(roleIds, commandRoleId);
+
+  if (roleDenial) {
+    return roleDenial;
   }
 
   if (!isInCategory(channel, commandCategoryId)) {

@@ -25,7 +25,7 @@ function progressBar(position: number, duration: number): string {
 
 export class SpotifyCommand extends Command {
   public constructor(context: Command.LoaderContext, options: Command.Options) {
-    super(context, { ...options, name: 'spotify', preconditions: ['StaffOnly'] });
+    super(context, { ...options, name: 'spotify', preconditions: ['StaffRoleOnly'] });
   }
 
   public override registerApplicationCommands(registry: Command.Registry): void {
