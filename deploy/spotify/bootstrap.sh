@@ -67,11 +67,41 @@ prepare_config_dir() {
   log "config dir siap: $CONFIG_DIR (config.yml ditulis bot saat start)"
 }
 
+# Sumber audio cadangan tanpa akun Spotify: yt-dlp ambil stream YouTube.
+install_ytdlp() {
+  if [ -x "$BIN_DIR/yt-dlp" ]; then
+    log "yt-dlp sudah terpasang ($("$BIN_DIR/yt-dlp" --version 2>/dev/null || echo '?'))"
+    return
+  fi
+
+  local arch url
+  case "$(uname -m)" in
+    x86_64|amd64) arch="yt-dlp_linux" ;;
+    aarch64|arm64) arch="yt-dlp_linux_aarch64" ;;
+    *) warn "arsitektur $(uname -m) tidak didukung rilis yt-dlp"; return 1 ;;
+  esac
+
+  url="https://github.com/yt-dlp/yt-dlp/releases/latest/download/${arch}"
+  mkdir -p "$BIN_DIR"
+
+  log "unduh yt-dlp (${arch})"
+  if ! curl -fsSL "$url" -o "$BIN_DIR/yt-dlp.tmp"; then
+    rm -f "$BIN_DIR/yt-dlp.tmp"
+    warn "unduhan yt-dlp gagal: $url"
+    return 1
+  fi
+
+  chmod 0755 "$BIN_DIR/yt-dlp.tmp"
+  mv "$BIN_DIR/yt-dlp.tmp" "$BIN_DIR/yt-dlp"
+  log "yt-dlp terpasang di $BIN_DIR/yt-dlp"
+}
+
 main() {
   install_ffmpeg
   install_go_librespot
+  install_ytdlp
   prepare_config_dir
-  log "selesai. Pairing: systemctl --user restart bertaut-bot, lalu /spotify pair"
+  log "selesai. Mode gratis pakai yt-dlp; pairing Premium cuma kalau mau librespot"
 }
 
 main "$@"

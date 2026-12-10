@@ -3,6 +3,14 @@ import { describe, it } from 'node:test';
 import { buildDaemonConfig } from './spotify.daemon';
 import { buildFfmpegArgs } from './spotify.audio';
 import { isSpotifyInput, toSpotifyUri } from './spotify.uri';
+import {
+  buildOembedUrl,
+  buildSearchArgs,
+  buildStreamArgs,
+  buildTranscodeArgs,
+  parseSearchOutput,
+  toOembedTarget,
+} from './spotify.ytdlp';
 
 const ID = '4uLU6hMCjMI75M1A2tKUQC';
 
@@ -77,5 +85,56 @@ describe('buildFfmpegArgs', () => {
     assert.ok(args.includes('libopus'));
     assert.ok(args.includes('/tmp/spotify.pcm'));
     assert.ok(args.includes('96k'));
+  });
+});
+
+describe('yt-dlp fallback', () => {
+  it('cari satu hasil tanpa playlist', () => {
+    const args = buildSearchArgs('sheila on 7 dan');
+
+    assert.equal(args[args.length - 1], 'ytsearch1:sheila on 7 dan');
+    assert.ok(args.includes('--skip-download'));
+    assert.ok(args.includes('--no-playlist'));
+  });
+
+  it('stream audio mentah ke stdout', () => {
+    const args = buildStreamArgs('https://www.youtube.com/watch?v=abc');
+
+    assert.deepEqual(args.slice(-3), ['-o', '-', 'https://www.youtube.com/watch?v=abc']);
+    assert.ok(args.includes('bestaudio/best'));
+  });
+
+  it('transcode stdin ke Ogg/Opus', () => {
+    const args = buildTranscodeArgs(128);
+
+    assert.deepEqual(args.slice(-3), ['-f', 'ogg', 'pipe:1']);
+    assert.ok(args.includes('pipe:0'));
+    assert.ok(args.includes('libopus'));
+    assert.ok(args.includes('128k'));
+  });
+
+  it('parse output print dua baris', () => {
+    const raw = 'https://www.youtube.com/watch?v=dGcGbF4ex5o\nSheila on 7 - Dan\n';
+    assert.deepEqual(parseSearchOutput(raw), {
+      url: 'https://www.youtube.com/watch?v=dGcGbF4ex5o',
+      title: 'Sheila on 7 - Dan',
+    });
+  });
+
+  it('tolak output yang bukan hasil', () => {
+    assert.equal(parseSearchOutput('ERROR: nope\n'), null);
+    assert.equal(parseSearchOutput(''), null);
+  });
+
+  it('ubah link Spotify jadi target oEmbed', () => {
+    assert.equal(
+      toOembedTarget(`https://open.spotify.com/track/${ID}?si=x`),
+      `https://open.spotify.com/track/${ID}`,
+    );
+    assert.equal(
+      buildOembedUrl(`https://open.spotify.com/track/${ID}`),
+      `https://open.spotify.com/oembed?url=${encodeURIComponent(`https://open.spotify.com/track/${ID}`)}`,
+    );
+    assert.equal(toOembedTarget('lagu random'), null);
   });
 });

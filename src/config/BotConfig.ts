@@ -49,6 +49,7 @@ export class BotConfig {
   readonly spotifyApiHost: string;
   readonly spotifyApiPort: number;
   readonly spotifyDeviceName: string;
+  readonly spotifyYtdlpBin: string;
   readonly spotifyBitrate: number;
   readonly spotifyPipePath: string;
   readonly spotifyConfigDir: string;
@@ -104,6 +105,7 @@ export class BotConfig {
     this.spotifyApiHost = parsed.spotifyApiHost;
     this.spotifyApiPort = parsed.spotifyApiPort;
     this.spotifyDeviceName = parsed.spotifyDeviceName;
+    this.spotifyYtdlpBin = parsed.spotifyYtdlpBin;
     this.spotifyBitrate = parsed.spotifyBitrate;
     this.spotifyPipePath = parsed.spotifyPipePath;
     this.spotifyConfigDir = parsed.spotifyConfigDir;

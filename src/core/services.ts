@@ -28,6 +28,7 @@ import { DiscordVoiceConnector } from '../features/voice/stay-vc.connector';
 import { SpotifyApi } from '../features/spotify/spotify.api';
 import { SpotifyDaemon } from '../features/spotify/spotify.daemon';
 import { SpotifyService } from '../features/spotify/spotify.service';
+import { YtDlpSource } from '../features/spotify/spotify.ytdlp';
 
 export interface PanelServices {
   ticket: TicketPanelManager;
@@ -134,6 +135,12 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
       bitrate: config.spotifyBitrate,
       apiHost: config.spotifyApiHost,
       apiPort: config.spotifyApiPort,
+      logger: client.logger,
+    }),
+    ytdlp: new YtDlpSource({
+      bin: config.spotifyYtdlpBin,
+      ffmpegBin: config.spotifyFfmpegBin,
+      bitrate: Math.min(config.spotifyBitrate, 160),
       logger: client.logger,
     }),
     logger: client.logger,

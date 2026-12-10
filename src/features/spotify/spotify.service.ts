@@ -14,8 +14,11 @@ import {
 } from './spotify.audio';
 import { SpotifyApi } from './spotify.api';
 import type { SpotifyDaemon } from './spotify.daemon';
+import type { YtDlpSource, YtDlpStream } from './spotify.ytdlp';
 import { toSpotifyUri } from './spotify.uri';
-import { formatTrackLine, type SpotifyLogger, type SpotifyStatus } from './spotify.types';
+import { formatTrackLine, type SpotifyLogger } from './spotify.types';
+
+export type SpotifySourceMode = 'librespot' | 'ytdlp';
 
 export interface SpotifyServiceOptions {
   enabled: boolean;
@@ -25,6 +28,7 @@ export interface SpotifyServiceOptions {
   bitrate: number;
   api: SpotifyApi;
   daemon: SpotifyDaemon;
+  ytdlp: YtDlpSource;
   logger: SpotifyLogger;
   attachIntervalMs?: number;
   getConnection?: (guildId: string) => VoiceConnection | undefined;
@@ -32,18 +36,38 @@ export interface SpotifyServiceOptions {
 }
 
 export interface PlayResult {
-  uri: string;
   label: string;
+  mode: SpotifySourceMode;
+  url: string | null;
+}
+
+export interface PlaybackView {
+  mode: SpotifySourceMode;
+  playing: boolean;
+  paused: boolean;
+  label: string | null;
+  positionMs: number;
+  durationMs: number;
+}
+
+interface CurrentTrack {
+  label: string;
+  url: string;
+  startedAt: number;
+  paused: boolean;
 }
 
 /**
- * Jembatan Spotify -> voice channel: player Discord di-attach ke koneksi
- * stay-vc, sumbernya FFmpeg yang baca PCM dari FIFO go-librespot.
- * Kalau stream mati (pindah lagu, reconnect), loop attach yang menghidupkan lagi.
+ * Jembatan audio -> voice channel dengan dua sumber:
+ * - `librespot`: FFmpeg baca PCM dari FIFO go-librespot (butuh Spotify Premium).
+ * - `ytdlp`: yt-dlp ambil audio YouTube, FFmpeg transcode (tanpa akun sama sekali).
+ * Mode dipilih saat start dari `playback_ready`; kalau pairing datang belakangan,
+ * `play()` menaikkan mode ke librespot sendiri.
  */
 export class SpotifyService {
   private readonly options: SpotifyServiceOptions;
   private readonly api: SpotifyApi;
+  private readonly ytdlp: YtDlpSource;
   private readonly player: AudioPlayer;
   private readonly intervalMs: number;
   private readonly resolveConnection: (guildId: string) => VoiceConnection | undefined;
@@ -53,12 +77,16 @@ export class SpotifyService {
   private connection: VoiceConnection | null = null;
   private subscription: PlayerSubscription | null = null;
   private audio: SpotifyAudioStream | null = null;
+  private stream: YtDlpStream | null = null;
+  private current: CurrentTrack | null = null;
+  private mode: SpotifySourceMode = 'ytdlp';
   private stopping = false;
   private started = false;
 
   constructor(options: SpotifyServiceOptions) {
     this.options = options;
     this.api = options.api;
+    this.ytdlp = options.ytdlp;
     this.intervalMs = options.attachIntervalMs ?? 5_000;
     this.resolveConnection = options.getConnection ?? getVoiceConnection;
     this.spawnAudio = options.spawnAudio ?? spawnSpotifyAudio;
@@ -66,7 +94,7 @@ export class SpotifyService {
 
     this.player.on('error', (error) => {
       this.options.logger.error(`spotify: player error (${error.message})`);
-      this.resetAudio();
+      this.resetStream();
     });
   }
 
@@ -76,6 +104,10 @@ export class SpotifyService {
 
   get connected(): boolean {
     return this.connection !== null;
+  }
+
+  get source(): SpotifySourceMode {
+    return this.mode;
   }
 
   start(): void {
@@ -88,10 +120,13 @@ export class SpotifyService {
 
     void this.options.daemon
       .start()
-      .then(() => {
+      .then(async () => {
         if (this.stopping) {
           return;
         }
+
+        this.mode = await this.detectMode();
+        this.options.logger.info(`spotify: bridge aktif (sumber ${this.mode})`);
 
         this.tick();
         this.timer = setInterval(() => this.tick(), this.intervalMs);
@@ -103,7 +138,7 @@ export class SpotifyService {
         );
       });
 
-    this.options.logger.info('spotify: bridge aktif');
+    this.options.logger.info('spotify: bridge disiapkan');
   }
 
   stop(): void {
@@ -115,56 +150,123 @@ export class SpotifyService {
     }
 
     this.unsubscribe();
-    this.resetAudio();
+    this.resetStream();
     this.player.stop(true);
     this.connection = null;
     this.options.daemon.stop();
     this.started = false;
   }
 
-  status(): Promise<SpotifyStatus | null> {
-    return this.api.status();
+  async view(): Promise<PlaybackView> {
+    if (this.mode === 'librespot') {
+      const status = await this.api.status().catch(() => null);
+
+      if (status?.track) {
+        return {
+          mode: 'librespot',
+          playing: !status.paused && !status.stopped,
+          paused: status.paused,
+          label: formatTrackLine(status.track),
+          positionMs: status.track.position,
+          durationMs: status.track.duration,
+        };
+      }
+
+      return {
+        mode: 'librespot',
+        playing: false,
+        paused: false,
+        label: null,
+        positionMs: 0,
+        durationMs: 0,
+      };
+    }
+
+    const current = this.current;
+
+    return {
+      mode: 'ytdlp',
+      playing: this.player.state.status === 'playing',
+      paused: current?.paused ?? false,
+      label: current?.label ?? null,
+      positionMs: current ? Math.max(0, Date.now() - current.startedAt) : 0,
+      durationMs: 0,
+    };
   }
 
   async play(input: string): Promise<PlayResult> {
-    const uri = toSpotifyUri(input);
-
-    if (uri) {
-      await this.api.play(uri);
-      const status = await this.api.status().catch(() => null);
-
-      return { uri, label: status?.track ? formatTrackLine(status.track) : uri };
+    if (this.mode === 'ytdlp' && (await this.tryUpgradeToLibrespot())) {
+      this.options.logger.info('spotify: pairing terdeteksi, pindah ke librespot');
     }
 
-    const tracks = await this.api.searchTracks(input, 1);
-    const first = tracks[0];
-
-    if (!first) {
-      throw new Error(`Lagu "${input}" nggak ketemu`);
+    if (this.mode === 'librespot') {
+      try {
+        return await this.playFromLibrespot(input);
+      } catch (error) {
+        this.options.logger.warn(
+          `spotify: librespot gagal (${error instanceof Error ? error.message : String(error)}), fallback yt-dlp`,
+        );
+        this.mode = 'ytdlp';
+      }
     }
 
-    await this.api.play(first.uri);
-
-    return { uri: first.uri, label: formatTrackLine(first) };
+    return this.playFromYouTube(input);
   }
 
   async pause(): Promise<void> {
-    await this.api.pause();
+    if (this.mode === 'librespot') {
+      await this.api.pause();
+      return;
+    }
+
+    if (this.player.state.status === 'playing') {
+      this.player.pause();
+    }
+
+    if (this.current) {
+      this.current.paused = true;
+    }
   }
 
   async resume(): Promise<void> {
-    await this.api.resume();
+    if (this.mode === 'librespot') {
+      await this.api.resume();
+      return;
+    }
+
+    if (this.player.state.status === 'paused' || this.player.state.status === 'autopaused') {
+      this.player.unpause();
+    }
+
+    if (this.current) {
+      this.current.paused = false;
+    }
   }
 
   async stopPlayback(): Promise<void> {
-    await this.api.stop();
+    if (this.mode === 'librespot') {
+      await this.api.stop();
+      return;
+    }
+
+    this.resetStream();
+    this.current = null;
+    this.player.stop(true);
   }
 
   async skip(): Promise<void> {
+    if (this.mode === 'ytdlp') {
+      throw new Error('Skip cuma jalan di mode librespot; mode YouTube belum punya queue.');
+    }
+
     await this.api.next();
   }
 
   async previous(): Promise<void> {
+    if (this.mode === 'ytdlp') {
+      throw new Error('Previous cuma jalan di mode librespot; mode YouTube belum punya queue.');
+    }
+
     await this.api.previous();
   }
 
@@ -178,15 +280,111 @@ export class SpotifyService {
     return { url: auth.url, code: auth.code };
   }
 
+  private async detectMode(): Promise<SpotifySourceMode> {
+    try {
+      const root = await this.api.root();
+
+      return root?.playback_ready ? 'librespot' : 'ytdlp';
+    } catch {
+      return 'ytdlp';
+    }
+  }
+
+  private async tryUpgradeToLibrespot(): Promise<boolean> {
+    const mode = await this.detectMode();
+
+    if (mode !== 'librespot') {
+      return false;
+    }
+
+    this.mode = 'librespot';
+
+    return true;
+  }
+
+  private async playFromLibrespot(input: string): Promise<PlayResult> {
+    const uri = toSpotifyUri(input);
+
+    if (uri) {
+      await this.api.play(uri);
+      const status = await this.api.status().catch(() => null);
+
+      return {
+        label: status?.track ? formatTrackLine(status.track) : uri,
+        mode: 'librespot',
+        url: uri,
+      };
+    }
+
+    const tracks = await this.api.searchTracks(input, 1);
+    const first = tracks[0];
+
+    if (!first) {
+      throw new Error(`Lagu "${input}" nggak ketemu di Spotify`);
+    }
+
+    await this.api.play(first.uri);
+
+    return { label: formatTrackLine(first), mode: 'librespot', url: first.uri };
+  }
+
+  private async playFromYouTube(input: string): Promise<PlayResult> {
+    const connection = this.ensureConnection();
+
+    if (!connection) {
+      throw new Error('Riski belum nyambung ke voice channel.');
+    }
+
+    const match = await this.ytdlp.resolve(input);
+
+    if (!match) {
+      throw new Error(`Lagu "${input}" nggak ketemu di YouTube`);
+    }
+
+    this.resetStream();
+
+    const stream = this.ytdlp.open(match.url);
+    this.stream = stream;
+    this.current = { label: match.title, url: match.url, startedAt: Date.now(), paused: false };
+
+    stream.stream.once('close', () => {
+      if (this.stream === stream) {
+        this.stream = null;
+      }
+    });
+
+    this.player.play(
+      createAudioResource(stream.stream, { inputType: StreamType.OggOpus, inlineVolume: false }),
+    );
+
+    return {
+      label: match.title,
+      mode: 'ytdlp',
+      url: match.url,
+    };
+  }
+
   private tick(): void {
     if (this.stopping) {
       return;
     }
 
-    const connection = this.resolveConnection(this.options.guildId);
+    const connection = this.ensureConnection();
 
     if (!connection) {
       return;
+    }
+
+    if (this.mode === 'librespot' && !this.audio) {
+      this.startStream();
+    }
+  }
+
+  private ensureConnection(): VoiceConnection | null {
+    const connection = this.resolveConnection(this.options.guildId);
+
+    if (!connection) {
+      return null;
     }
 
     if (this.connection !== connection) {
@@ -199,9 +397,7 @@ export class SpotifyService {
       }
     }
 
-    if (!this.audio) {
-      this.startStream();
-    }
+    return connection;
   }
 
   private startStream(): void {
@@ -229,10 +425,12 @@ export class SpotifyService {
     }
   }
 
-  private resetAudio(): void {
+  private resetStream(): void {
+    const stream = this.stream;
     const audio = this.audio;
+    this.stream = null;
     this.audio = null;
-    this.player.stop(true);
+    stream?.kill();
     audio?.kill();
   }
 

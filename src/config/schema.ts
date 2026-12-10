@@ -138,6 +138,7 @@ const envSchema = z
     SPOTIFY_API_HOST: text('127.0.0.1'),
     SPOTIFY_API_PORT: number(3678, 1024, 65_535),
     SPOTIFY_DEVICE_NAME: text('Riski VC'),
+    SPOTIFY_YTDLP_BIN: text('yt-dlp'),
     SPOTIFY_BITRATE: number(320, 96, 320),
     SPOTIFY_PIPE_PATH: z
       .string()
@@ -204,6 +205,7 @@ const envSchema = z
     spotifyApiHost: c.SPOTIFY_API_HOST,
     spotifyApiPort: c.SPOTIFY_API_PORT,
     spotifyDeviceName: c.SPOTIFY_DEVICE_NAME,
+    spotifyYtdlpBin: c.SPOTIFY_YTDLP_BIN,
     spotifyBitrate: c.SPOTIFY_BITRATE,
     spotifyPipePath: c.SPOTIFY_PIPE_PATH || path.join(c.DATA_DIR, 'spotify.pcm'),
     spotifyConfigDir:

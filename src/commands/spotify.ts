@@ -7,7 +7,8 @@ import {
 } from 'discord.js';
 import { currentClient } from '../client';
 import { describeSpotifyError } from '../features/spotify/spotify.api';
-import { formatDuration, type SpotifyStatus } from '../features/spotify/spotify.types';
+import type { PlaybackView } from '../features/spotify/spotify.service';
+import { formatDuration } from '../features/spotify/spotify.types';
 import { colors, FOOTER } from '../shared/theme';
 
 const BAR_WIDTH = 12;
@@ -32,7 +33,7 @@ export class SpotifyCommand extends Command {
     registry.registerChatInputCommand((builder) =>
       builder
         .setName('spotify')
-        .setDescription('Putar Spotify di voice channel Riski')
+        .setDescription('Putar lagu di voice channel Riski (Spotify Premium atau YouTube)')
         .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
         .addSubcommand((sub) =>
           sub
@@ -82,13 +83,18 @@ export class SpotifyCommand extends Command {
             .setColor(colors.success)
             .setTitle('▶️ Diputar')
             .setDescription(result.label)
-            .setFooter({ text: FOOTER });
+            .setFooter({
+              text:
+                result.mode === 'librespot'
+                  ? `${FOOTER} • Spotify Premium`
+                  : `${FOOTER} • YouTube (tanpa akun)`,
+            });
 
           await interaction.editReply({ embeds: [embed] });
           return;
         }
         case 'status': {
-          await interaction.editReply({ embeds: [this.renderStatus(await service.status())] });
+          await interaction.editReply({ embeds: [this.renderStatus(await service.view())] });
           return;
         }
         case 'pause': {
@@ -140,40 +146,30 @@ export class SpotifyCommand extends Command {
     }
   }
 
-  private renderStatus(status: SpotifyStatus | null): EmbedBuilder {
-    if (!status) {
+  private renderStatus(view: PlaybackView): EmbedBuilder {
+    const source = view.mode === 'librespot' ? 'Spotify Premium' : 'YouTube (tanpa akun)';
+
+    if (!view.label) {
       return new EmbedBuilder()
         .setColor(colors.muted)
         .setTitle('Spotify idle')
-        .setDescription('Belum ada sesi Spotify aktif. Pakai `/spotify play` dulu.')
+        .setDescription(`Sumber: **${source}**. Belum ada lagu. Pakai \`/spotify play\` dulu.`)
         .setFooter({ text: FOOTER });
     }
 
-    const track = status.track;
     const embed = new EmbedBuilder()
-      .setColor(status.paused ? colors.warning : colors.primary)
-      .setFooter({ text: FOOTER });
+      .setColor(view.paused ? colors.warning : colors.primary)
+      .setTitle(view.paused ? '⏸️ Paused' : '🎵 Now playing')
+      .setDescription(view.label)
+      .setFooter({ text: `${FOOTER} • ${source}` });
 
-    if (!track) {
-      return embed
-        .setTitle('Spotify standby')
-        .setDescription('Device siap, belum ada lagu yang jalan.');
-    }
-
-    const bar = progressBar(track.position, track.duration);
-
-    embed
-      .setTitle(status.paused ? '⏸️ Paused' : '🎵 Now playing')
-      .setDescription(`**${track.name}**\n${track.artist_names.join(', ')}`)
-      .addFields(
-        { name: 'Waktu', value: `${formatDuration(track.position)} ${bar} ${formatDuration(track.duration)}` },
-        { name: 'Album', value: track.album_name || '-', inline: true },
-        { name: 'Device', value: status.device_name, inline: true },
-        { name: 'Volume', value: `${status.volume}%`, inline: true },
-      );
-
-    if (track.album_cover_url) {
-      embed.setThumbnail(track.album_cover_url);
+    if (view.durationMs > 0) {
+      embed.addFields({
+        name: 'Waktu',
+        value: `${formatDuration(view.positionMs)} ${progressBar(view.positionMs, view.durationMs)} ${formatDuration(view.durationMs)}`,
+      });
+    } else if (view.positionMs > 0) {
+      embed.addFields({ name: 'Durasi', value: formatDuration(view.positionMs) });
     }
 
     return embed;
