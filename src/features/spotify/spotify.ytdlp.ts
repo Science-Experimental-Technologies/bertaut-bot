@@ -21,6 +21,14 @@ export interface YtDlpMatch {
   title: string;
   url: string;
   durationMs: number;
+  channel: string;
+  cover?: string | null;
+}
+
+export interface MusicTarget {
+  title?: string;
+  artists?: string;
+  durationMs?: number;
 }
 
 export interface YtDlpStream {
@@ -28,24 +36,35 @@ export interface YtDlpStream {
   kill(): void;
 }
 
+/** Filter kategori "Music" di halaman hasil YouTube. */
+const MUSIC_FILTER = 'EgIQAQ%3D%3D';
+
+export function buildSearchUrl(query: string): string {
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&sp=${MUSIC_FILTER}`;
+}
+
 /**
- * Pencarian dibatasi `ytsearch<count>:` supaya query user tidak pernah berubah
- * jadi playlist panjang. `--no-playlist` menahan link album/playlist.
+ * Query dijalankan lewat halaman hasil YouTube yang sudah difilter kategori
+ * Musik, bukan `ytsearch:` polos yang gampang nyangkut vlog, reaksi, atau cover.
+ * Empat baris `--print` per entri: URL, judul, durasi detik, channel.
  */
 export function buildSearchArgs(query: string, count = 1): string[] {
   return [
-    '--no-playlist',
     '--no-warnings',
     '--no-progress',
     '--skip-download',
     '--ignore-errors',
+    '--playlist-end',
+    String(Math.max(1, count)),
     '--print',
     '%(webpage_url)s',
     '--print',
     '%(title)s',
     '--print',
     '%(duration)s',
-    `ytsearch${Math.max(1, count)}:${query}`,
+    '--print',
+    '%(uploader)s',
+    buildSearchUrl(query),
   ];
 }
 
@@ -76,8 +95,9 @@ export function buildTranscodeArgs(bitrate: number): string[] {
 }
 
 /**
- * Output `--print` tiga baris: URL, judul, lalu durasi detik. Baris kosong/aneh
- * dilewati, dan URL wajib http supaya pesan error yt-dlp tidak kebaca sebagai hasil.
+ * Output `--print` empat baris: URL, judul, durasi detik, channel. Baris
+ * kosong/aneh dilewati, dan URL wajib http supaya error yt-dlp tidak kebaca
+ * sebagai hasil pencarian.
  */
 export function parseSearchOutput(raw: string): YtDlpMatch | null {
   return parseSearchList(raw)[0] ?? null;
@@ -91,21 +111,95 @@ export function parseSearchList(raw: string): YtDlpMatch[] {
 
   const matches: YtDlpMatch[] = [];
 
-  for (let index = 0; index + 2 < lines.length; index += 3) {
+  for (let index = 0; index + 3 < lines.length; index += 4) {
     const url = lines[index];
     const title = lines[index + 1];
     const seconds = Number.parseFloat(lines[index + 2]);
+    const channel = lines[index + 3];
 
     if (url.startsWith('http') && title.length > 0) {
       matches.push({
         url,
         title,
         durationMs: Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : 0,
+        channel: channel ?? '',
       });
     }
   }
 
   return matches;
+}
+
+const NOISE = /\b(cover|karaoke|instrumental|reaction|tutorial|lesson|parody|meme|shorts)\b/i;
+
+function normalize(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/**
+ * Skor kandidat: channel "- Topic" (rilis resmi) dan durasi yang cocok dengan
+ * katalog Spotify menang; judul yang jelas bukan musik dibuang.
+ */
+export function scoreMatch(match: YtDlpMatch, target: MusicTarget): number {
+  const text = `${match.title} ${match.channel}`.toLowerCase();
+  let score = 0;
+
+  if (/-\s*topic$/i.test(match.channel.trim())) {
+    score += 40;
+  }
+
+  if (NOISE.test(text)) {
+    score -= 60;
+  }
+
+  if (target.title) {
+    const wanted = normalize(target.title);
+    if (wanted.length > 0 && normalize(match.title).includes(wanted)) {
+      score += 40;
+    }
+  }
+
+  if (target.artists) {
+    for (const artist of target.artists.split(',')) {
+      const wanted = normalize(artist);
+      if (wanted.length > 0 && text.includes(wanted)) {
+        score += 10;
+      }
+    }
+  }
+
+  if (target.durationMs && match.durationMs > 0) {
+    const diff = Math.abs(match.durationMs - target.durationMs);
+
+    if (diff <= 5_000) {
+      score += 30;
+    } else if (diff <= 15_000) {
+      score += 15;
+    } else if (diff > 60_000) {
+      score -= 20;
+    }
+  }
+
+  return score;
+}
+
+export function pickBest(matches: YtDlpMatch[], target: MusicTarget): YtDlpMatch | null {
+  let best: YtDlpMatch | null = null;
+  let bestScore = Number.NEGATIVE_INFINITY;
+
+  for (const match of matches) {
+    const score = scoreMatch(match, target);
+
+    if (score > bestScore) {
+      best = match;
+      bestScore = score;
+    }
+  }
+
+  return best;
 }
 
 /** oEmbed publik Spotify: dapat judul lagu tanpa client id, secret, atau akun. */
@@ -144,6 +238,21 @@ export class YtDlpSource {
 
   async resolveMany(input: string, count = 1): Promise<YtDlpMatch[]> {
     const query = await this.toQuery(input);
+
+    return this.search(query, count);
+  }
+
+  /**
+   * Pencarian terarah: ambil beberapa kandidat dari kategori Musik, lalu pilih
+   * yang paling cocok dengan metadata katalog Spotify (judul, artis, durasi).
+   */
+  async resolveMusic(query: string, target: MusicTarget, count = 5): Promise<YtDlpMatch | null> {
+    const matches = await this.search(query, count);
+
+    return pickBest(matches, target);
+  }
+
+  private async search(query: string, count: number): Promise<YtDlpMatch[]> {
     const args = buildSearchArgs(query, count);
 
     try {

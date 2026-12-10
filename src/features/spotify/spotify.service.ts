@@ -16,6 +16,7 @@ import {
 import { SpotifyApi } from './spotify.api';
 import type { SpotifyDaemon } from './spotify.daemon';
 import type { YtDlpMatch, YtDlpSource, YtDlpStream } from './spotify.ytdlp';
+import type { SpotifyCatalog } from './spotify.catalog';
 import { LikeStore } from './spotify.likes';
 import { toSpotifyUri } from './spotify.uri';
 import { lookupArtwork, youtubeThumbnail, type ArtworkInfo } from './spotify.art';
@@ -33,6 +34,7 @@ export interface SpotifyServiceOptions {
   daemon: SpotifyDaemon;
   ytdlp: YtDlpSource;
   likes: LikeStore;
+  catalog?: SpotifyCatalog;
   logger: SpotifyLogger;
   attachIntervalMs?: number;
   getConnection?: (guildId: string) => VoiceConnection | undefined;
@@ -97,6 +99,7 @@ export class SpotifyService {
   private readonly options: SpotifyServiceOptions;
   private readonly api: SpotifyApi;
   private readonly ytdlp: YtDlpSource;
+  private readonly catalog: SpotifyCatalog | undefined;
   private readonly player: AudioPlayer;
   private readonly intervalMs: number;
   private readonly resolveConnection: (guildId: string) => VoiceConnection | undefined;
@@ -125,6 +128,7 @@ export class SpotifyService {
     this.options = options;
     this.api = options.api;
     this.ytdlp = options.ytdlp;
+    this.catalog = options.catalog;
     this.intervalMs = options.attachIntervalMs ?? 5_000;
     this.resolveConnection = options.getConnection ?? getVoiceConnection;
     this.spawnAudio = options.spawnAudio ?? spawnSpotifyAudio;
@@ -271,8 +275,7 @@ export class SpotifyService {
     }
 
     if (this.mode === 'ytdlp' && this.current) {
-      const matches = await this.ytdlp.resolveMany(input, 1);
-      const match = matches[0];
+      const match = await this.resolveFirst(input);
 
       if (!match) {
         throw new Error(`Lagu "${input}" nggak ketemu di YouTube`);
@@ -381,7 +384,10 @@ export class SpotifyService {
       return;
     }
 
-    await this.startYouTubeMatch({ url: previous.url, title: previous.label, durationMs: previous.durationMs }, false);
+    await this.startYouTubeMatch(
+      { url: previous.url, title: previous.label, durationMs: previous.durationMs, channel: '' },
+      false,
+    );
     this.applyLive(true);
   }
 
@@ -398,7 +404,7 @@ export class SpotifyService {
     }
 
     await this.startYouTubeMatch(
-      { url: this.current.url, title: this.current.label, durationMs: this.current.durationMs },
+      { url: this.current.url, title: this.current.label, durationMs: this.current.durationMs, channel: '' },
       false,
     );
     this.applyLive(true);
@@ -511,15 +517,15 @@ export class SpotifyService {
       throw new Error('Riski belum nyambung ke voice channel.');
     }
 
-    const matches = await this.ytdlp.resolveMany(input, this.shuffle ? 5 : 1);
-    const [first, ...rest] = matches;
+    const first = await this.resolveFirst(input);
 
     if (!first) {
       throw new Error(`Lagu "${input}" nggak ketemu di YouTube`);
     }
 
-    this.queue = rest;
-    this.pool = matches;
+    const candidates = this.shuffle ? await this.ytdlp.resolveMany(input, 5) : [];
+    this.queue = candidates.filter((match) => match.url !== first.url);
+    this.pool = [first, ...this.queue];
     await this.startYouTubeMatch(first, true);
 
     return {
@@ -527,6 +533,42 @@ export class SpotifyService {
       mode: 'ytdlp',
       url: first.url,
     };
+  }
+
+  /**
+   * Katalog Spotify jadi sumber judul/artis/durasi, audio tetap dari YouTube
+   * dengan filter kategori Musik. Tanpa kredensial katalog, jalur lama dipakai.
+   */
+  private async resolveFirst(input: string): Promise<YtDlpMatch | null> {
+    const catalog = this.catalog;
+    const plainQuery = !toSpotifyUri(input) && !/^https?:\/\//i.test(input);
+
+    if (catalog?.enabled && plainQuery) {
+      const track = await catalog.search(input);
+
+      if (track) {
+        const query = `${track.artists} ${track.title}`.trim();
+        const audio = await this.ytdlp.resolveMusic(
+          query,
+          { title: track.title, artists: track.artists, durationMs: track.durationMs },
+          6,
+        );
+
+        if (audio) {
+          return {
+            ...audio,
+            cover: track.cover,
+            durationMs: track.durationMs > 0 ? track.durationMs : audio.durationMs,
+          };
+        }
+
+        this.options.logger.warn(`spotify: audio YouTube buat "${track.title}" nggak ketemu`);
+      }
+    }
+
+    const matches = await this.ytdlp.resolveMany(input, 1);
+
+    return matches[0] ?? null;
   }
 
   private async startYouTubeMatch(match: YtDlpMatch, remember: boolean): Promise<void> {
@@ -547,7 +589,7 @@ export class SpotifyService {
       url: match.url,
       startedAt: Date.now(),
       paused: false,
-      cover: null,
+      cover: match.cover ?? null,
       durationMs: match.durationMs,
     };
     this.lastStartAt = Date.now();
@@ -563,7 +605,7 @@ export class SpotifyService {
     const art = await lookupArtwork(match.title, this.options.logger, this.artworkCache);
 
     if (this.current?.url === match.url) {
-      this.current.cover = art.cover;
+      this.current.cover = this.current.cover ?? art.cover;
       this.current.durationMs = match.durationMs || art.durationMs;
     }
   }
@@ -590,7 +632,7 @@ export class SpotifyService {
 
     try {
       await this.startYouTubeMatch(
-      { url: this.current.url, title: this.current.label, durationMs: this.current.durationMs },
+      { url: this.current.url, title: this.current.label, durationMs: this.current.durationMs, channel: '' },
       false,
     );
       this.applyLive(true);

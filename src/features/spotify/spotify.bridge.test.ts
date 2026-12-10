@@ -11,6 +11,8 @@ import {
   buildStreamArgs,
   buildTranscodeArgs,
   parseSearchOutput,
+  pickBest,
+  scoreMatch,
   toOembedTarget,
 } from './spotify.ytdlp';
 
@@ -91,12 +93,13 @@ describe('buildFfmpegArgs', () => {
 });
 
 describe('yt-dlp fallback', () => {
-  it('cari satu hasil tanpa playlist', () => {
+  it('cari hasil dengan filter kategori musik', () => {
     const args = buildSearchArgs('sheila on 7 dan');
 
-    assert.equal(args[args.length - 1], 'ytsearch1:sheila on 7 dan');
+    assert.ok(args[args.length - 1].startsWith('https://www.youtube.com/results?search_query='));
+    assert.ok(args[args.length - 1].includes('sp=EgIQAQ'));
     assert.ok(args.includes('--skip-download'));
-    assert.ok(args.includes('--no-playlist'));
+    assert.ok(args.includes('--playlist-end'));
   });
 
   it('stream audio mentah ke stdout', () => {
@@ -115,18 +118,39 @@ describe('yt-dlp fallback', () => {
     assert.ok(args.includes('128k'));
   });
 
-  it('parse output print url, judul, durasi', () => {
-    const raw = 'https://www.youtube.com/watch?v=dGcGbF4ex5o\nSheila on 7 - Dan\n267.4\n';
+  it('parse output print url, judul, durasi, channel', () => {
+    const raw =
+      'https://www.youtube.com/watch?v=dGcGbF4ex5o\nSheila on 7 - Dan\n267.4\nSheila on 7 - Topic\n';
     assert.deepEqual(parseSearchOutput(raw), {
       url: 'https://www.youtube.com/watch?v=dGcGbF4ex5o',
       title: 'Sheila on 7 - Dan',
       durationMs: 267400,
+      channel: 'Sheila on 7 - Topic',
     });
   });
 
   it('tolak output yang bukan hasil', () => {
     assert.equal(parseSearchOutput('ERROR: nope\n'), null);
     assert.equal(parseSearchOutput(''), null);
+  });
+
+  it('pilih audio dari channel Topic dan buang cover', () => {
+    const target = { title: 'Dan', artists: 'Sheila on 7', durationMs: 267400 };
+    const topic = {
+      url: 'https://www.youtube.com/watch?v=abc',
+      title: 'Sheila on 7 - Dan',
+      durationMs: 267400,
+      channel: 'Sheila on 7 - Topic',
+    };
+    const cover = {
+      url: 'https://www.youtube.com/watch?v=xyz',
+      title: 'Sheila on 7 - Dan (cover akustik)',
+      durationMs: 300000,
+      channel: 'Random Guitar',
+    };
+
+    assert.ok(scoreMatch(topic, target) > scoreMatch(cover, target));
+    assert.equal(pickBest([cover, topic], target)?.url, 'https://www.youtube.com/watch?v=abc');
   });
 
   it('ubah link Spotify jadi target oEmbed', () => {

@@ -31,6 +31,7 @@ import { SpotifyDaemon } from '../features/spotify/spotify.daemon';
 import { SpotifyService } from '../features/spotify/spotify.service';
 import { LikeStore } from '../features/spotify/spotify.likes';
 import { YtDlpSource } from '../features/spotify/spotify.ytdlp';
+import { SpotifyCatalog } from '../features/spotify/spotify.catalog';
 import { SpotifyPanel } from '../features/spotify/spotify.panel';
 
 export interface PanelServices {
@@ -148,6 +149,12 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
       logger: client.logger,
     }),
     likes: new LikeStore(path.join(config.dataDir, 'spotify-likes.json')),
+    catalog: new SpotifyCatalog({
+      clientId: config.spotifyClientId,
+      clientSecret: config.spotifyClientSecret,
+      market: 'ID',
+      logger: client.logger,
+    }),
     setLive: (live) => {
       applySelfVoiceState(client, config.guildId, live);
     },
