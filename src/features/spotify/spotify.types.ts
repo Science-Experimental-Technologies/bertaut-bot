@@ -20,7 +20,9 @@ export interface SpotifyStatus {
   repeat_track: boolean;
   shuffle_context: boolean;
   context_name: string | null;
+  context_uri: string | null;
   track: SpotifyTrack | null;
+  next_track?: SpotifyTrack | null;
 }
 
 export interface SpotifyDeviceAuth {

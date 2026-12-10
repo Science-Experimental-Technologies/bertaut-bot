@@ -54,6 +54,7 @@ export class PlaySongCommand extends Command {
     await interaction.reply({
       components: [buildNoticeContainer('### Nyari lagu…')],
       flags: MessageFlags.IsComponentsV2,
+      allowedMentions: { parse: [] },
     });
 
     try {
@@ -103,12 +104,14 @@ export class PlaySongCommand extends Command {
                   : 'Device auth nggak butuh pairing (sudah login atau credentials-nya bukan device_auth).',
               ),
             ],
+            allowedMentions: { parse: [] },
           });
           return;
         }
         default: {
           await interaction.editReply({
             components: [buildNoticeContainer('Subcommand tidak dikenal.')],
+            allowedMentions: { parse: [] },
           });
         }
       }
@@ -118,6 +121,7 @@ export class PlaySongCommand extends Command {
         components: [
           buildNoticeContainer(`### Playback gagal\n${describeSpotifyError(error)}`, colors.danger),
         ],
+        allowedMentions: { parse: [] },
       });
     }
   }
@@ -127,12 +131,16 @@ export class PlaySongCommand extends Command {
     const view = await client.services.spotify.view();
 
     try {
-      const message = await interaction.editReply({ components: [buildPlaybackContainer(view)] });
+      const message = await interaction.editReply({
+        components: [buildPlaybackContainer(view)],
+        allowedMentions: { parse: [] },
+      });
       client.services.spotifyPanel.attach(message);
     } catch (error) {
       this.container.logger.warn(`play-song panel gagal: ${describeComponentFailure(error)}`);
       const message = await interaction.editReply({
         components: [buildPlaybackContainer(view, { controls: false })],
+        allowedMentions: { parse: [] },
       });
       client.services.spotifyPanel.attach(message);
     }

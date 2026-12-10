@@ -75,13 +75,28 @@ export class SpotifyPanel {
       await message.edit({ components: [buildPlaybackContainer(view)] });
       this.failing = false;
     } catch (error) {
-      // Satu kegagalan edit (rate limit sesaat, pesan dihapus) tidak boleh
-      // bikin panel berhenti permanen; log sekali per rentetan.
+      const code = (error as { code?: number }).code;
+      const detail = error instanceof Error ? error.message : String(error);
+      const gone =
+        code === 10008 ||
+        code === 10003 ||
+        code === 50001 ||
+        code === 50013 ||
+        /unknown message|missing access|cannot edit a deleted/i.test(detail);
+
+      if (gone) {
+        this.logger.warn(`panel player dilepas: ${detail}`);
+        this.detach();
+
+        return;
+      }
+
+      // Satu kegagalan edit (rate limit sesaat) tidak boleh bikin panel
+      // berhenti permanen; log sekali per rentetan.
       this.lastKey = '';
 
       if (!this.failing) {
         this.failing = true;
-        const detail = error instanceof Error ? error.message : String(error);
         this.logger.warn(`panel player gagal update: ${detail}`);
       }
     } finally {
@@ -98,6 +113,7 @@ export function renderKey(view: PlaybackView): string {
     view.label ?? '',
     String(view.playing),
     String(view.paused),
+    String(view.ended),
     String(second),
     String(view.repeat),
     String(view.shuffle),

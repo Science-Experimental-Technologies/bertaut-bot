@@ -124,10 +124,16 @@ export class PlaySongButtonsListener extends Listener {
       const view = await runPlaySongButton(currentClient().services.spotify, action);
 
       try {
-        await interaction.update({ components: [buildPlaybackContainer(view)] });
+        await interaction.update({
+          components: [buildPlaybackContainer(view)],
+          allowedMentions: { parse: [] },
+        });
       } catch (error) {
         this.container.logger.warn(`play-song panel gagal: ${describeComponentFailure(error)}`);
-        await interaction.update({ components: [buildPlaybackContainer(view, { controls: false })] });
+        await interaction.update({
+          components: [buildPlaybackContainer(view, { controls: false })],
+          allowedMentions: { parse: [] },
+        });
       }
 
       currentClient().services.spotifyPanel.attach(interaction.message);
@@ -135,6 +141,7 @@ export class PlaySongButtonsListener extends Listener {
       await interaction.reply({
         content: describeSpotifyError(error),
         flags: MessageFlags.Ephemeral,
+        allowedMentions: { parse: [] },
       });
     }
   }

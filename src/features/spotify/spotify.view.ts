@@ -46,7 +46,16 @@ function headline(view: PlaybackView): string {
     return 'Belum ada lagu';
   }
 
+  if (view.ended) {
+    return 'Selesai';
+  }
+
   return view.paused ? 'Paused' : 'Now Playing';
+}
+
+/** Judul YouTube bisa mengandung markdown/mention; netralkan sebelum masuk kartu. */
+function safeLabel(label: string): string {
+  return label.replace(/([\\`*_~|>[\]()<])/g, '\\$1');
 }
 
 function metaLine(view: PlaybackView): string {
@@ -74,7 +83,9 @@ function body(view: PlaybackView): string {
     return '### Belum ada lagu\nTag `/play-song play` buat mulai.';
   }
 
-  const title = view.url ? `**[${view.label}](${view.url})**` : `**${view.label}**`;
+  const title = view.url
+    ? `**[${safeLabel(view.label)}](${view.url})**`
+    : `**${safeLabel(view.label)}**`;
   const meta = metaLine(view);
   const lines = [`### ${headline(view)}`, title];
 

@@ -67,6 +67,7 @@ export interface PlaybackView {
   canNext: boolean;
   canPrevious: boolean;
   queueLength: number;
+  ended: boolean;
 }
 
 interface CurrentTrack {
@@ -74,6 +75,7 @@ interface CurrentTrack {
   url: string;
   startedAt: number;
   paused: boolean;
+  pausedAt: number | null;
   cover: string | null;
   durationMs: number;
 }
@@ -123,6 +125,8 @@ export class SpotifyService {
   private shuffle = false;
   private requester: string | null = null;
   private lastStartAt = 0;
+  private finished = false;
+  private librespotQueued = 0;
 
   constructor(options: SpotifyServiceOptions) {
     this.options = options;
@@ -200,6 +204,13 @@ export class SpotifyService {
     this.resetStream();
     this.player.stop(true);
     this.connection = null;
+    this.current = null;
+    this.requester = null;
+    this.queue = [];
+    this.pool = [];
+    this.history = [];
+    this.finished = false;
+    this.librespotQueued = 0;
     this.options.daemon.stop();
     this.started = false;
     this.applyLive(false);
@@ -210,6 +221,8 @@ export class SpotifyService {
       const status = await this.api.status().catch(() => null);
       const track = status?.track ?? null;
       const url = track ? spotifyWebUrl(track.uri) : null;
+      const hasNext =
+        Boolean(status?.next_track) || this.librespotQueued > 0 || Boolean(status?.context_uri);
 
       return {
         mode: 'librespot',
@@ -225,14 +238,16 @@ export class SpotifyService {
         repeat: this.repeat,
         shuffle: this.shuffle,
         liked: url ? this.options.likes.has(url) : false,
-        canNext: true,
-        canPrevious: true,
-        queueLength: 0,
+        canNext: Boolean(track) && hasNext,
+        canPrevious: (track?.position ?? 0) > 3_000,
+        queueLength: this.librespotQueued,
+        ended: false,
       };
     }
 
     const current = this.current;
     const paused = this.player.state.status === 'paused' || this.player.state.status === 'autopaused';
+    const elapsed = this.elapsedMs();
 
     return {
       mode: 'ytdlp',
@@ -243,7 +258,7 @@ export class SpotifyService {
       requester: this.requester,
       url: current?.url ?? null,
       cover: current?.cover ?? (current ? youtubeThumbnail(current.url) : null),
-      positionMs: current ? Math.max(0, Date.now() - current.startedAt) : 0,
+      positionMs: elapsed,
       durationMs: current?.durationMs ?? 0,
       repeat: this.repeat,
       shuffle: this.shuffle,
@@ -251,7 +266,22 @@ export class SpotifyService {
       canNext: Boolean(current) && (this.queue.length > 0 || (this.shuffle && this.pool.length > 0)),
       canPrevious: this.history.length > 0 || Boolean(current),
       queueLength: this.queue.length,
+      ended: this.finished,
     };
+  }
+
+  /** Waktu berjalan tanpa ikut menghitung jeda pause. */
+  private elapsedMs(): number {
+    const current = this.current;
+
+    if (!current) {
+      return 0;
+    }
+
+    const until = current.pausedAt ?? Date.now();
+    const elapsed = Math.max(0, until - current.startedAt);
+
+    return current.durationMs > 0 ? Math.min(elapsed, current.durationMs) : elapsed;
   }
 
   async play(input: string, requester?: string | null): Promise<PlayResult> {
@@ -275,14 +305,17 @@ export class SpotifyService {
     }
 
     if (this.mode === 'ytdlp' && this.current) {
+      if (!this.ensureConnection()) {
+        throw new Error('Riski belum nyambung ke voice channel.');
+      }
+
       const match = await this.resolveFirst(input);
 
       if (!match) {
         throw new Error(`Lagu "${input}" nggak ketemu di YouTube`);
       }
 
-      this.queue.push(match);
-      this.pool.push(match);
+      this.enqueueMatch(match);
       this.requester = requester ?? this.requester;
 
       return {
@@ -314,6 +347,7 @@ export class SpotifyService {
 
     if (this.current) {
       this.current.paused = true;
+      this.current.pausedAt = Date.now();
     }
 
     this.applyLive(false);
@@ -332,8 +366,14 @@ export class SpotifyService {
 
     if (this.current) {
       this.current.paused = false;
+
+      if (this.current.pausedAt) {
+        this.current.startedAt += Date.now() - this.current.pausedAt;
+        this.current.pausedAt = null;
+      }
     }
 
+    this.finished = false;
     this.applyLive(true);
   }
 
@@ -347,6 +387,11 @@ export class SpotifyService {
     this.resetStream();
     this.current = null;
     this.requester = null;
+    this.queue = [];
+    this.pool = [];
+    this.history = [];
+    this.finished = false;
+    this.librespotQueued = 0;
     this.player.stop(true);
     this.applyLive(false);
   }
@@ -424,7 +469,11 @@ export class SpotifyService {
 
   async toggleLike(): Promise<boolean> {
     const current = await this.view();
-    const key = current.url ?? current.label;
+    const key = current.url
+      ? current.url.startsWith('spotify:')
+        ? (spotifyWebUrl(current.url) ?? current.url)
+        : current.url
+      : current.label;
 
     if (!key) {
       throw new Error('Belum ada lagu buat di-like.');
@@ -480,6 +529,7 @@ export class SpotifyService {
       }
 
       await this.api.addToQueue(target);
+      this.librespotQueued += 1;
 
       return {
         label: first ? formatTrackLine(first) : target,
@@ -490,6 +540,7 @@ export class SpotifyService {
     }
 
     if (uri) {
+      this.librespotQueued = 0;
       await this.api.play(uri);
       const latest = await this.api.status().catch(() => null);
 
@@ -507,6 +558,7 @@ export class SpotifyService {
       throw new Error(`Lagu "${input}" nggak ketemu di Spotify`);
     }
 
+    this.librespotQueued = 0;
     await this.api.play(first.uri);
 
     return { label: formatTrackLine(first), mode: 'librespot', url: first.uri };
@@ -517,15 +569,16 @@ export class SpotifyService {
       throw new Error('Riski belum nyambung ke voice channel.');
     }
 
-    const first = await this.resolveFirst(input);
+    const selection = await this.resolveSelection(input, this.shuffle ? 6 : 1);
+    const first = selection.best;
 
     if (!first) {
       throw new Error(`Lagu "${input}" nggak ketemu di YouTube`);
     }
 
-    const candidates = this.shuffle ? await this.ytdlp.resolveMany(input, 5) : [];
-    this.queue = candidates.filter((match) => match.url !== first.url);
+    this.queue = this.shuffle ? selection.list.filter((match) => match.url !== first.url).slice(0, 20) : [];
     this.pool = [first, ...this.queue];
+    this.finished = false;
     await this.startYouTubeMatch(first, true);
 
     return {
@@ -540,6 +593,13 @@ export class SpotifyService {
    * dengan filter kategori Musik. Tanpa kredensial katalog, jalur lama dipakai.
    */
   private async resolveFirst(input: string): Promise<YtDlpMatch | null> {
+    return (await this.resolveSelection(input, 1)).best;
+  }
+
+  private async resolveSelection(
+    input: string,
+    count: number,
+  ): Promise<{ best: YtDlpMatch | null; list: YtDlpMatch[] }> {
     const catalog = this.catalog;
     const plainQuery = !toSpotifyUri(input) && !/^https?:\/\//i.test(input);
 
@@ -548,27 +608,29 @@ export class SpotifyService {
 
       if (track) {
         const query = `${track.artists} ${track.title}`.trim();
-        const audio = await this.ytdlp.resolveMusic(
+        const ranked = await this.ytdlp.resolveMusicList(
           query,
           { title: track.title, artists: track.artists, durationMs: track.durationMs },
-          6,
+          Math.max(count, 3),
         );
 
-        if (audio) {
-          return {
-            ...audio,
-            cover: track.cover,
-            durationMs: track.durationMs > 0 ? track.durationMs : audio.durationMs,
-          };
+        if (ranked.best) {
+          const list = ranked.list.map((match) => ({
+            ...match,
+            cover: match.cover ?? track.cover,
+            durationMs: track.durationMs > 0 ? track.durationMs : match.durationMs,
+          }));
+
+          return { best: list[0] ?? null, list };
         }
 
         this.options.logger.warn(`spotify: audio YouTube buat "${track.title}" nggak ketemu`);
       }
     }
 
-    const matches = await this.ytdlp.resolveMany(input, 1);
+    const matches = await this.ytdlp.resolveMany(input, count);
 
-    return matches[0] ?? null;
+    return { best: matches[0] ?? null, list: matches };
   }
 
   private async startYouTubeMatch(match: YtDlpMatch, remember: boolean): Promise<void> {
@@ -589,10 +651,12 @@ export class SpotifyService {
       url: match.url,
       startedAt: Date.now(),
       paused: false,
+      pausedAt: null,
       cover: match.cover ?? null,
       durationMs: match.durationMs,
     };
     this.lastStartAt = Date.now();
+    this.finished = false;
 
     stream.stream.once('close', () => {
       if (this.stream === stream) {
@@ -602,12 +666,26 @@ export class SpotifyService {
 
     this.player.play(createAudioResource(stream.stream, { inputType: StreamType.OggOpus }));
 
-    const art = await lookupArtwork(match.title, this.options.logger, this.artworkCache);
+    void this.fillArtwork(match);
+  }
 
-    if (this.current?.url === match.url) {
-      this.current.cover = this.current.cover ?? art.cover;
-      this.current.durationMs = match.durationMs || art.durationMs;
+  /** Artwork iTunes cuma kosmetik: jangan tahan tombol next/interaksi menunggunya. */
+  private async fillArtwork(match: YtDlpMatch): Promise<void> {
+    try {
+      const art = await lookupArtwork(match.title, this.options.logger, this.artworkCache);
+
+      if (this.current?.url === match.url) {
+        this.current.cover = this.current.cover ?? art.cover;
+        this.current.durationMs = match.durationMs || art.durationMs;
+      }
+    } catch {
+      // artwork gagal bukan alasan lagu ikut gagal
     }
+  }
+
+  private enqueueMatch(match: YtDlpMatch): void {
+    this.pool = [match, ...this.pool.filter((item) => item.url !== match.url)].slice(0, 60);
+    this.queue = [...this.queue, match].slice(0, 50);
   }
 
   private pickFromPool(): YtDlpMatch | undefined {
@@ -622,7 +700,7 @@ export class SpotifyService {
   }
 
   private async handleIdle(): Promise<void> {
-    if (this.stopping || this.mode !== 'ytdlp' || !this.current || !this.repeat) {
+    if (this.stopping || this.mode !== 'ytdlp' || !this.current) {
       return;
     }
 
@@ -630,11 +708,32 @@ export class SpotifyService {
       return;
     }
 
+    const hasQueue = this.queue.length > 0 || (this.shuffle && this.pool.length > 0);
+
+    if (hasQueue) {
+      try {
+        await this.next();
+
+        return;
+      } catch (error) {
+        this.options.logger.warn(
+          `spotify: gagal lanjut antrean (${error instanceof Error ? error.message : String(error)})`,
+        );
+      }
+    }
+
+    if (!this.repeat) {
+      this.finished = true;
+      this.applyLive(false);
+
+      return;
+    }
+
     try {
       await this.startYouTubeMatch(
-      { url: this.current.url, title: this.current.label, durationMs: this.current.durationMs, channel: '' },
-      false,
-    );
+        { url: this.current.url, title: this.current.label, durationMs: this.current.durationMs, channel: '' },
+        false,
+      );
       this.applyLive(true);
     } catch (error) {
       this.options.logger.error(
