@@ -4,6 +4,7 @@ import { buildDaemonConfig } from './spotify.daemon';
 import { buildFfmpegArgs } from './spotify.audio';
 import { isSpotifyInput, toSpotifyUri } from './spotify.uri';
 import { selfVoiceFlags } from '../voice/voice-state';
+import { youtubeId, youtubeThumbnail } from './spotify.art';
 import {
   buildOembedUrl,
   buildSearchArgs,
@@ -145,5 +146,22 @@ describe('voice state natural', () => {
   it('mic nyala saat lagu jalan, mute saat idle', () => {
     assert.deepEqual(selfVoiceFlags(true), { selfMute: false, selfDeaf: false });
     assert.deepEqual(selfVoiceFlags(false), { selfMute: true, selfDeaf: true });
+  });
+});
+
+describe('cover YouTube', () => {
+  it('ambil id dari semua bentuk url', () => {
+    assert.equal(youtubeId('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+    assert.equal(youtubeId('https://youtu.be/dQw4w9WgXcQ?t=10'), 'dQw4w9WgXcQ');
+    assert.equal(youtubeId('https://www.youtube.com/shorts/dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+    assert.equal(youtubeId('https://example.com/nope'), null);
+  });
+
+  it('bikin thumbnail dari id', () => {
+    assert.equal(
+      youtubeThumbnail('https://youtu.be/dQw4w9WgXcQ'),
+      'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+    );
+    assert.equal(youtubeThumbnail('bukan url'), null);
   });
 });

@@ -29,6 +29,25 @@ export function artworkUrl(raw: string | undefined): string | null {
   return raw.replace(/\/\d+x\d+bb\./, '/600x600bb.');
 }
 
+/** ID video YouTube dari URL watch/shorts/embed/youtu.be. */
+export function youtubeId(raw: string): string | null {
+  const match = raw.match(
+    /(?:youtube\.com\/(?:watch\?[^#]*\bv=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/,
+  );
+
+  return match ? match[1] : null;
+}
+
+/**
+ * Thumbnail YouTube sebagai cover cadangan. Kartu tetap punya gambar walau
+ * iTunes tidak menemukan artwork-nya.
+ */
+export function youtubeThumbnail(raw: string): string | null {
+  const id = youtubeId(raw);
+
+  return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null;
+}
+
 export async function lookupArtwork(
   query: string,
   logger: SpotifyLogger,

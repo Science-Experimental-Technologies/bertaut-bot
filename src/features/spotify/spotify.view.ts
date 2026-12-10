@@ -90,13 +90,19 @@ export function buildPlaybackContainer(
   options: { controls?: boolean } = {},
 ): ContainerBuilder {
   const container = new ContainerBuilder().setAccentColor(SPOTIFY_GREEN);
-  const section = new SectionBuilder().addTextDisplayComponents((text) => text.setContent(body(view)));
 
+  // SectionBuilder.toJSON() di @discordjs/builders 14.28 selalu memvalidasi
+  // accessory; section tanpa accessory selalu gagal. Jadi Section hanya dipakai
+  // kalau memang ada gambar, selain itu text display langsung ke container.
   if (view.cover) {
-    section.setThumbnailAccessory((thumbnail) => thumbnail.setURL(view.cover as string));
+    container.addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents((text) => text.setContent(body(view)))
+        .setThumbnailAccessory((thumbnail) => thumbnail.setURL(view.cover as string)),
+    );
+  } else {
+    container.addTextDisplayComponents((text) => text.setContent(body(view)));
   }
-
-  container.addSectionComponents(section);
 
   if (view.label && view.durationMs > 0) {
     container.addTextDisplayComponents((text) =>

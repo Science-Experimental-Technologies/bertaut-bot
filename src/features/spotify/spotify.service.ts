@@ -18,7 +18,7 @@ import type { SpotifyDaemon } from './spotify.daemon';
 import type { YtDlpMatch, YtDlpSource, YtDlpStream } from './spotify.ytdlp';
 import { LikeStore } from './spotify.likes';
 import { toSpotifyUri } from './spotify.uri';
-import { lookupArtwork, type ArtworkInfo } from './spotify.art';
+import { lookupArtwork, youtubeThumbnail, type ArtworkInfo } from './spotify.art';
 import { formatTrackLine, type SpotifyLogger } from './spotify.types';
 
 export type SpotifySourceMode = 'librespot' | 'ytdlp';
@@ -234,7 +234,7 @@ export class SpotifyService {
       artist: null,
       requester: this.requester,
       url: current?.url ?? null,
-      cover: current?.cover ?? null,
+      cover: current?.cover ?? (current ? youtubeThumbnail(current.url) : null),
       positionMs: current ? Math.max(0, Date.now() - current.startedAt) : 0,
       durationMs: current?.durationMs ?? 0,
       repeat: this.repeat,
