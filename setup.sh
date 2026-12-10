@@ -370,6 +370,7 @@ Environment=PATH=$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=$NODE_BIN $APP_DIR/dist/index.js
 Restart=always
 RestartSec=5
+TimeoutStopSec=5
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=bertaut-bot
