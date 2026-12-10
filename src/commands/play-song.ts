@@ -123,13 +123,18 @@ export class PlaySongCommand extends Command {
   }
 
   private async showPlayback(interaction: ChatInputCommandInteraction): Promise<void> {
-    const view = await currentClient().services.spotify.view();
+    const client = currentClient();
+    const view = await client.services.spotify.view();
 
     try {
-      await interaction.editReply({ components: [buildPlaybackContainer(view)] });
+      const message = await interaction.editReply({ components: [buildPlaybackContainer(view)] });
+      client.services.spotifyPanel.attach(message);
     } catch (error) {
       this.container.logger.warn(`play-song panel gagal: ${describeComponentFailure(error)}`);
-      await interaction.editReply({ components: [buildPlaybackContainer(view, { controls: false })] });
+      const message = await interaction.editReply({
+        components: [buildPlaybackContainer(view, { controls: false })],
+      });
+      client.services.spotifyPanel.attach(message);
     }
   }
 }

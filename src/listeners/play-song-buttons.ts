@@ -129,6 +129,8 @@ export class PlaySongButtonsListener extends Listener {
         this.container.logger.warn(`play-song panel gagal: ${describeComponentFailure(error)}`);
         await interaction.update({ components: [buildPlaybackContainer(view, { controls: false })] });
       }
+
+      currentClient().services.spotifyPanel.attach(interaction.message);
     } catch (error) {
       await interaction.reply({
         content: describeSpotifyError(error),

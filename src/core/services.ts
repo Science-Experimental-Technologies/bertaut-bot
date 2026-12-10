@@ -31,6 +31,7 @@ import { SpotifyDaemon } from '../features/spotify/spotify.daemon';
 import { SpotifyService } from '../features/spotify/spotify.service';
 import { LikeStore } from '../features/spotify/spotify.likes';
 import { YtDlpSource } from '../features/spotify/spotify.ytdlp';
+import { SpotifyPanel } from '../features/spotify/spotify.panel';
 
 export interface PanelServices {
   ticket: TicketPanelManager;
@@ -46,6 +47,7 @@ export interface Services {
   bertaut: BertautService;
   stayVc: StayVcService;
   spotify: SpotifyService;
+  spotifyPanel: SpotifyPanel;
   staffLogger: StaffLogger;
   panels: PanelServices;
 }
@@ -152,6 +154,8 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
     logger: client.logger,
   });
 
+  const spotifyPanel = new SpotifyPanel(spotify, client.logger);
+
   const ticketPanel = new TicketPanelManager(
     client,
     { name: 'ticket', guildId: config.guildId, channelId: config.ticketPanelChannelId },
@@ -176,6 +180,7 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
     bertaut,
     stayVc,
     spotify,
+    spotifyPanel,
     staffLogger,
     panels: { ticket: ticketPanel, verification: verificationPanel },
   };
