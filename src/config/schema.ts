@@ -1,3 +1,4 @@
+import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
 
@@ -131,6 +132,24 @@ const envSchema = z
       ),
     BERTAUT_FALLBACK_MODEL: text('openai-fast'),
 
+    SPOTIFY_ENABLED: flag(false),
+    SPOTIFY_BIN: text('go-librespot'),
+    SPOTIFY_FFMPEG_BIN: text('ffmpeg'),
+    SPOTIFY_API_HOST: text('127.0.0.1'),
+    SPOTIFY_API_PORT: number(3678, 1024, 65_535),
+    SPOTIFY_DEVICE_NAME: text('Riski VC'),
+    SPOTIFY_BITRATE: number(320, 96, 320),
+    SPOTIFY_PIPE_PATH: z
+      .string()
+      .trim()
+      .optional()
+      .transform((value) => (value && value.length > 0 ? value : '')),
+    SPOTIFY_CONFIG_DIR: z
+      .string()
+      .trim()
+      .optional()
+      .transform((value) => (value && value.length > 0 ? value : '')),
+
     INSTABOX_KEEPALIVE_UNIT: text('instabox-keepalive'),
     LOG_LEVEL: text('info'),
   })
@@ -179,6 +198,17 @@ const envSchema = z
     bertautOpenCodeFallbackModel: c.BERTAUT_OPENCODE_FALLBACK_MODEL,
     bertautFallbackProvider: c.BERTAUT_FALLBACK_PROVIDER as 'pollinations' | 'none',
     bertautFallbackModel: c.BERTAUT_FALLBACK_MODEL,
+    spotifyEnabled: c.SPOTIFY_ENABLED,
+    spotifyBin: c.SPOTIFY_BIN,
+    spotifyFfmpegBin: c.SPOTIFY_FFMPEG_BIN,
+    spotifyApiHost: c.SPOTIFY_API_HOST,
+    spotifyApiPort: c.SPOTIFY_API_PORT,
+    spotifyDeviceName: c.SPOTIFY_DEVICE_NAME,
+    spotifyBitrate: c.SPOTIFY_BITRATE,
+    spotifyPipePath: c.SPOTIFY_PIPE_PATH || path.join(c.DATA_DIR, 'spotify.pcm'),
+    spotifyConfigDir:
+      c.SPOTIFY_CONFIG_DIR || path.join(os.homedir(), '.config', 'go-librespot'),
+
     keepaliveUnit: c.INSTABOX_KEEPALIVE_UNIT,
     logLevel: c.LOG_LEVEL,
   }));

@@ -11,6 +11,7 @@ export interface ReadyDependencies {
   invites: { seed(guild: Guild): Promise<void> };
   memberCount: { ensure(guild: Guild): Promise<void> };
   stayVc: { restore(): Promise<unknown> };
+  spotify?: { start(): void };
   presence: { start(): void };
 }
 
@@ -33,6 +34,7 @@ export function createReadyRunner(): ReadyRunner {
     deps.presence.start();
     await deps.invites.seed(guild);
     await deps.stayVc.restore();
+    deps.spotify?.start();
     await deps.ticketPanel.ensure(false);
     await deps.verificationPanel.ensure(false);
     await deps.tickets.cleanupStale(guild);
@@ -64,6 +66,7 @@ export class ReadyListener extends Listener {
         invites: client.services.invites,
         memberCount: client.services.memberCount,
         stayVc: client.services.stayVc,
+        spotify: client.services.spotify,
         presence: {
           start: () => {
             if (client.user) {

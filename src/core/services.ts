@@ -25,6 +25,9 @@ import { MemberCountService } from '../features/member-count/member-count.servic
 import { StayVcService } from '../features/voice/stay-vc.service';
 import { StayVcStore } from '../features/voice/stay-vc.store';
 import { DiscordVoiceConnector } from '../features/voice/stay-vc.connector';
+import { SpotifyApi } from '../features/spotify/spotify.api';
+import { SpotifyDaemon } from '../features/spotify/spotify.daemon';
+import { SpotifyService } from '../features/spotify/spotify.service';
 
 export interface PanelServices {
   ticket: TicketPanelManager;
@@ -39,6 +42,7 @@ export interface Services {
   memberCount: MemberCountService;
   bertaut: BertautService;
   stayVc: StayVcService;
+  spotify: SpotifyService;
   staffLogger: StaffLogger;
   panels: PanelServices;
 }
@@ -111,6 +115,30 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
     logger: client.logger,
   });
 
+  const spotify = new SpotifyService({
+    enabled: config.spotifyEnabled,
+    guildId: config.guildId,
+    pipePath: config.spotifyPipePath,
+    ffmpegBin: config.spotifyFfmpegBin,
+    bitrate: config.spotifyBitrate,
+    api: new SpotifyApi({
+      host: config.spotifyApiHost,
+      port: config.spotifyApiPort,
+      logger: client.logger,
+    }),
+    daemon: new SpotifyDaemon({
+      bin: config.spotifyBin,
+      configDir: config.spotifyConfigDir,
+      pipePath: config.spotifyPipePath,
+      deviceName: config.spotifyDeviceName,
+      bitrate: config.spotifyBitrate,
+      apiHost: config.spotifyApiHost,
+      apiPort: config.spotifyApiPort,
+      logger: client.logger,
+    }),
+    logger: client.logger,
+  });
+
   const ticketPanel = new TicketPanelManager(
     client,
     { name: 'ticket', guildId: config.guildId, channelId: config.ticketPanelChannelId },
@@ -134,6 +162,7 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
     memberCount,
     bertaut,
     stayVc,
+    spotify,
     staffLogger,
     panels: { ticket: ticketPanel, verification: verificationPanel },
   };

@@ -43,6 +43,15 @@ export class BotConfig {
   readonly bertautFallbackModel: string;
   readonly keepaliveUnit: string;
   readonly logLevel: string;
+  readonly spotifyEnabled: boolean;
+  readonly spotifyBin: string;
+  readonly spotifyFfmpegBin: string;
+  readonly spotifyApiHost: string;
+  readonly spotifyApiPort: number;
+  readonly spotifyDeviceName: string;
+  readonly spotifyBitrate: number;
+  readonly spotifyPipePath: string;
+  readonly spotifyConfigDir: string;
 
   constructor(env: NodeJS.ProcessEnv = process.env) {
     const parsed = parseEnv(env);
@@ -89,5 +98,14 @@ export class BotConfig {
     this.bertautFallbackModel = parsed.bertautFallbackModel;
     this.keepaliveUnit = parsed.keepaliveUnit;
     this.logLevel = parsed.logLevel;
+    this.spotifyEnabled = parsed.spotifyEnabled;
+    this.spotifyBin = parsed.spotifyBin;
+    this.spotifyFfmpegBin = parsed.spotifyFfmpegBin;
+    this.spotifyApiHost = parsed.spotifyApiHost;
+    this.spotifyApiPort = parsed.spotifyApiPort;
+    this.spotifyDeviceName = parsed.spotifyDeviceName;
+    this.spotifyBitrate = parsed.spotifyBitrate;
+    this.spotifyPipePath = parsed.spotifyPipePath;
+    this.spotifyConfigDir = parsed.spotifyConfigDir;
   }
 }

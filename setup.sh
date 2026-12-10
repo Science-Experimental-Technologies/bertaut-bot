@@ -516,6 +516,10 @@ main() {
   npm test
   npm run build
 
+  if [ -f deploy/spotify/bootstrap.sh ]; then
+    bash deploy/spotify/bootstrap.sh || warn "bootstrap Spotify gagal; lanjut tanpa bridge"
+  fi
+
   if ! loginctl show-user "$USER_NAME" -p Linger 2>/dev/null | grep -q 'Linger=yes'; then
     loginctl enable-linger "$USER_NAME" 2>/dev/null || warn "Run: sudo loginctl enable-linger $USER_NAME"
     sleep 1
