@@ -1,40 +1,20 @@
 import { Command } from '@sapphire/framework';
-import {
-  EmbedBuilder,
-  MessageFlags,
-  PermissionFlagsBits,
-  type ChatInputCommandInteraction,
-} from 'discord.js';
+import { EmbedBuilder, type ChatInputCommandInteraction } from 'discord.js';
 import { currentClient } from '../client';
 import { describeSpotifyError } from '../features/spotify/spotify.api';
-import type { PlaybackView } from '../features/spotify/spotify.service';
-import { formatDuration } from '../features/spotify/spotify.types';
+import { buildPlaybackControls, buildPlaybackEmbed } from '../features/spotify/spotify.view';
 import { colors, FOOTER } from '../shared/theme';
 
-const BAR_WIDTH = 12;
-
-function progressBar(position: number, duration: number): string {
-  if (!Number.isFinite(duration) || duration <= 0) {
-    return '';
-  }
-
-  const ratio = Math.min(1, Math.max(0, position / duration));
-  const filled = Math.round(ratio * BAR_WIDTH);
-
-  return `${'▬'.repeat(filled)}🔘${'▬'.repeat(Math.max(0, BAR_WIDTH - filled - 1))}`;
-}
-
-export class SpotifyCommand extends Command {
+export class PlaySongCommand extends Command {
   public constructor(context: Command.LoaderContext, options: Command.Options) {
-    super(context, { ...options, name: 'spotify', preconditions: ['StaffRoleOnly'] });
+    super(context, { ...options, name: 'play-song' });
   }
 
   public override registerApplicationCommands(registry: Command.Registry): void {
     registry.registerChatInputCommand((builder) =>
       builder
-        .setName('spotify')
-        .setDescription('Putar lagu di voice channel Riski (Spotify Premium atau YouTube)')
-        .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+        .setName('play-song')
+        .setDescription('Putar lagu di voice channel Riski — bebas buat semua member')
         .addSubcommand((sub) =>
           sub
             .setName('play')
@@ -67,59 +47,47 @@ export class SpotifyCommand extends Command {
     if (!service.enabled) {
       await interaction.reply({
         content: 'Spotify bridge mati. Set `SPOTIFY_ENABLED=true` di `.env` lalu restart bot.',
-        flags: MessageFlags.Ephemeral,
       });
       return;
     }
 
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    await interaction.deferReply();
 
     try {
       switch (interaction.options.getSubcommand(true)) {
         case 'play': {
           const query = interaction.options.getString('query', true);
-          const result = await service.play(query);
-          const embed = new EmbedBuilder()
-            .setColor(colors.success)
-            .setTitle('▶️ Diputar')
-            .setDescription(result.label)
-            .setFooter({
-              text:
-                result.mode === 'librespot'
-                  ? `${FOOTER} • Spotify Premium`
-                  : `${FOOTER} • YouTube (tanpa akun)`,
-            });
-
-          await interaction.editReply({ embeds: [embed] });
+          await service.play(query);
+          await this.showPlayback(interaction);
           return;
         }
         case 'status': {
-          await interaction.editReply({ embeds: [this.renderStatus(await service.view())] });
+          await this.showPlayback(interaction);
           return;
         }
         case 'pause': {
           await service.pause();
-          await interaction.editReply({ content: '⏸️ Paused.' });
+          await this.showPlayback(interaction);
           return;
         }
         case 'resume': {
           await service.resume();
-          await interaction.editReply({ content: '▶️ Lanjut.' });
+          await this.showPlayback(interaction);
           return;
         }
         case 'skip': {
           await service.skip();
-          await interaction.editReply({ content: '⏭️ Skip.' });
+          await this.showPlayback(interaction);
           return;
         }
         case 'previous': {
           await service.previous();
-          await interaction.editReply({ content: '⏮️ Balik ke lagu sebelumnya.' });
+          await this.showPlayback(interaction);
           return;
         }
         case 'stop': {
           await service.stopPlayback();
-          await interaction.editReply({ content: '⏹️ Stop.' });
+          await this.showPlayback(interaction);
           return;
         }
         case 'pair': {
@@ -138,7 +106,7 @@ export class SpotifyCommand extends Command {
     } catch (error) {
       const embed = new EmbedBuilder()
         .setColor(colors.danger)
-        .setTitle('Spotify gagal')
+        .setTitle('Playback gagal')
         .setDescription(describeSpotifyError(error))
         .setFooter({ text: FOOTER });
 
@@ -146,32 +114,12 @@ export class SpotifyCommand extends Command {
     }
   }
 
-  private renderStatus(view: PlaybackView): EmbedBuilder {
-    const source = view.mode === 'librespot' ? 'Spotify Premium' : 'YouTube (tanpa akun)';
+  private async showPlayback(interaction: ChatInputCommandInteraction): Promise<void> {
+    const view = await currentClient().services.spotify.view();
 
-    if (!view.label) {
-      return new EmbedBuilder()
-        .setColor(colors.muted)
-        .setTitle('Spotify idle')
-        .setDescription(`Sumber: **${source}**. Belum ada lagu. Pakai \`/spotify play\` dulu.`)
-        .setFooter({ text: FOOTER });
-    }
-
-    const embed = new EmbedBuilder()
-      .setColor(view.paused ? colors.warning : colors.primary)
-      .setTitle(view.paused ? '⏸️ Paused' : '🎵 Now playing')
-      .setDescription(view.label)
-      .setFooter({ text: `${FOOTER} • ${source}` });
-
-    if (view.durationMs > 0) {
-      embed.addFields({
-        name: 'Waktu',
-        value: `${formatDuration(view.positionMs)} ${progressBar(view.positionMs, view.durationMs)} ${formatDuration(view.durationMs)}`,
-      });
-    } else if (view.positionMs > 0) {
-      embed.addFields({ name: 'Durasi', value: formatDuration(view.positionMs) });
-    }
-
-    return embed;
+    await interaction.editReply({
+      embeds: [buildPlaybackEmbed(view)],
+      components: [buildPlaybackControls(view)],
+    });
   }
 }
