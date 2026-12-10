@@ -1,26 +1,54 @@
 import { Listener } from '@sapphire/framework';
-import type { ButtonInteraction } from 'discord.js';
-import { Events } from 'discord.js';
+import { Events, MessageFlags, type ButtonInteraction } from 'discord.js';
 import { currentClient } from '../client';
 import type { PlaybackView, SpotifyService } from '../features/spotify/spotify.service';
 import { describeSpotifyError } from '../features/spotify/spotify.api';
 import { buildPlaybackControls, buildPlaybackEmbed, CONTROL_PREFIX } from '../features/spotify/spotify.view';
 
-export type PlaySongButtonAction = 'toggle' | 'skip' | 'stop';
+export type PlaySongButtonAction =
+  | 'prev'
+  | 'next'
+  | 'toggle'
+  | 'stop'
+  | 'loop'
+  | 'replay'
+  | 'shuffle'
+  | 'like';
 
 export type PlaySongButtonDeps = Pick<
   SpotifyService,
-  'view' | 'pause' | 'resume' | 'skip' | 'stopPlayback'
+  | 'view'
+  | 'pause'
+  | 'resume'
+  | 'next'
+  | 'previous'
+  | 'replay'
+  | 'stopPlayback'
+  | 'toggleRepeat'
+  | 'toggleShuffle'
+  | 'toggleLike'
 >;
 
-const ACTIONS: readonly PlaySongButtonAction[] = ['toggle', 'skip', 'stop'];
+const ACTIONS: readonly PlaySongButtonAction[] = [
+  'prev',
+  'next',
+  'toggle',
+  'stop',
+  'loop',
+  'replay',
+  'shuffle',
+  'like',
+];
+
+const LEGACY: Record<string, PlaySongButtonAction> = { skip: 'next' };
 
 export function parsePlaySongButton(customId: string): PlaySongButtonAction | null {
   if (!customId.startsWith(`${CONTROL_PREFIX}:`)) {
     return null;
   }
 
-  const action = customId.slice(CONTROL_PREFIX.length + 1);
+  const raw = customId.slice(CONTROL_PREFIX.length + 1);
+  const action = LEGACY[raw] ?? raw;
 
   return ACTIONS.includes(action as PlaySongButtonAction)
     ? (action as PlaySongButtonAction)
@@ -31,24 +59,48 @@ export async function runPlaySongButton(
   spotify: PlaySongButtonDeps,
   action: PlaySongButtonAction,
 ): Promise<PlaybackView> {
-  if (action === 'toggle') {
-    const current = await spotify.view();
+  switch (action) {
+    case 'toggle': {
+      const current = await spotify.view();
 
-    if (current.paused) {
-      await spotify.resume();
-    } else {
-      await spotify.pause();
+      if (current.paused) {
+        await spotify.resume();
+      } else {
+        await spotify.pause();
+      }
+
+      break;
     }
-
-    return spotify.view();
+    case 'prev': {
+      await spotify.previous();
+      break;
+    }
+    case 'next': {
+      await spotify.next();
+      break;
+    }
+    case 'replay': {
+      await spotify.replay();
+      break;
+    }
+    case 'stop': {
+      await spotify.stopPlayback();
+      break;
+    }
+    case 'loop': {
+      await spotify.toggleRepeat();
+      break;
+    }
+    case 'shuffle': {
+      await spotify.toggleShuffle();
+      break;
+    }
+    case 'like': {
+      await spotify.toggleLike();
+      break;
+    }
   }
 
-  if (action === 'skip') {
-    await spotify.skip();
-    return spotify.view();
-  }
-
-  await spotify.stopPlayback();
   return spotify.view();
 }
 
@@ -73,10 +125,13 @@ export class PlaySongButtonsListener extends Listener {
 
       await interaction.update({
         embeds: [buildPlaybackEmbed(view)],
-        components: [buildPlaybackControls(view)],
+        components: buildPlaybackControls(view),
       });
     } catch (error) {
-      await interaction.reply({ content: describeSpotifyError(error) });
+      await interaction.reply({
+        content: describeSpotifyError(error),
+        flags: MessageFlags.Ephemeral,
+      });
     }
   }
 }

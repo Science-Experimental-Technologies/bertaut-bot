@@ -29,6 +29,7 @@ import { applySelfVoiceState } from '../features/voice/voice-state';
 import { SpotifyApi } from '../features/spotify/spotify.api';
 import { SpotifyDaemon } from '../features/spotify/spotify.daemon';
 import { SpotifyService } from '../features/spotify/spotify.service';
+import { LikeStore } from '../features/spotify/spotify.likes';
 import { YtDlpSource } from '../features/spotify/spotify.ytdlp';
 
 export interface PanelServices {
@@ -144,6 +145,7 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
       bitrate: Math.min(config.spotifyBitrate, 160),
       logger: client.logger,
     }),
+    likes: new LikeStore(path.join(config.dataDir, 'spotify-likes.json')),
     setLive: (live) => {
       applySelfVoiceState(client, config.guildId, live);
     },

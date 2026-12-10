@@ -15,7 +15,8 @@ import {
 } from './spotify.audio';
 import { SpotifyApi } from './spotify.api';
 import type { SpotifyDaemon } from './spotify.daemon';
-import type { YtDlpSource, YtDlpStream } from './spotify.ytdlp';
+import type { YtDlpMatch, YtDlpSource, YtDlpStream } from './spotify.ytdlp';
+import { LikeStore } from './spotify.likes';
 import { toSpotifyUri } from './spotify.uri';
 import { formatTrackLine, type SpotifyLogger } from './spotify.types';
 
@@ -30,6 +31,7 @@ export interface SpotifyServiceOptions {
   api: SpotifyApi;
   daemon: SpotifyDaemon;
   ytdlp: YtDlpSource;
+  likes: LikeStore;
   logger: SpotifyLogger;
   attachIntervalMs?: number;
   getConnection?: (guildId: string) => VoiceConnection | undefined;
@@ -48,8 +50,17 @@ export interface PlaybackView {
   playing: boolean;
   paused: boolean;
   label: string | null;
+  artist: string | null;
+  requester: string | null;
+  url: string | null;
+  cover: string | null;
   positionMs: number;
   durationMs: number;
+  repeat: boolean;
+  shuffle: boolean;
+  liked: boolean;
+  canNext: boolean;
+  canPrevious: boolean;
 }
 
 interface CurrentTrack {
@@ -57,6 +68,16 @@ interface CurrentTrack {
   url: string;
   startedAt: number;
   paused: boolean;
+}
+
+function spotifyWebUrl(uri: string): string | null {
+  const parts = uri.split(':');
+
+  if (parts.length !== 3 || parts[0] !== 'spotify') {
+    return null;
+  }
+
+  return `https://open.spotify.com/${parts[1]}/${parts[2]}`;
 }
 
 /**
@@ -85,6 +106,13 @@ export class SpotifyService {
   private stopping = false;
   private started = false;
   private live = false;
+  private history: CurrentTrack[] = [];
+  private queue: YtDlpMatch[] = [];
+  private pool: YtDlpMatch[] = [];
+  private repeat = false;
+  private shuffle = false;
+  private requester: string | null = null;
+  private lastStartAt = 0;
 
   constructor(options: SpotifyServiceOptions) {
     this.options = options;
@@ -102,6 +130,7 @@ export class SpotifyService {
 
     this.player.on(AudioPlayerStatus.Idle, () => {
       this.applyLive(false);
+      void this.handleIdle();
     });
   }
 
@@ -168,41 +197,51 @@ export class SpotifyService {
   async view(): Promise<PlaybackView> {
     if (this.mode === 'librespot') {
       const status = await this.api.status().catch(() => null);
-
-      if (status?.track) {
-        return {
-          mode: 'librespot',
-          playing: !status.paused && !status.stopped,
-          paused: status.paused,
-          label: formatTrackLine(status.track),
-          positionMs: status.track.position,
-          durationMs: status.track.duration,
-        };
-      }
+      const track = status?.track ?? null;
+      const url = track ? spotifyWebUrl(track.uri) : null;
 
       return {
         mode: 'librespot',
-        playing: false,
-        paused: false,
-        label: null,
-        positionMs: 0,
-        durationMs: 0,
+        playing: Boolean(track) && !status?.paused && !status?.stopped,
+        paused: status?.paused ?? false,
+        label: track ? formatTrackLine(track) : null,
+        artist: track ? track.artist_names.join(', ') : null,
+        requester: this.requester,
+        url,
+        cover: track?.album_cover_url ?? null,
+        positionMs: track?.position ?? 0,
+        durationMs: track?.duration ?? 0,
+        repeat: this.repeat,
+        shuffle: this.shuffle,
+        liked: url ? this.options.likes.has(url) : false,
+        canNext: true,
+        canPrevious: true,
       };
     }
 
     const current = this.current;
+    const paused = this.player.state.status === 'paused' || this.player.state.status === 'autopaused';
 
     return {
       mode: 'ytdlp',
       playing: this.player.state.status === 'playing',
-      paused: current?.paused ?? false,
+      paused,
       label: current?.label ?? null,
+      artist: null,
+      requester: this.requester,
+      url: current?.url ?? null,
+      cover: null,
       positionMs: current ? Math.max(0, Date.now() - current.startedAt) : 0,
       durationMs: 0,
+      repeat: this.repeat,
+      shuffle: this.shuffle,
+      liked: current ? this.options.likes.has(current.url) : false,
+      canNext: Boolean(current) && (this.queue.length > 0 || (this.shuffle && this.pool.length > 0)),
+      canPrevious: this.history.length > 0 || Boolean(current),
     };
   }
 
-  async play(input: string): Promise<PlayResult> {
+  async play(input: string, requester?: string | null): Promise<PlayResult> {
     if (this.mode === 'ytdlp' && (await this.tryUpgradeToLibrespot())) {
       this.options.logger.info('spotify: pairing terdeteksi, pindah ke librespot');
     }
@@ -210,6 +249,7 @@ export class SpotifyService {
     if (this.mode === 'librespot') {
       try {
         const result = await this.playFromLibrespot(input);
+        this.requester = requester ?? null;
         this.applyLive(true);
 
         return result;
@@ -222,6 +262,7 @@ export class SpotifyService {
     }
 
     const result = await this.playFromYouTube(input);
+    this.requester = requester ?? null;
     this.applyLive(true);
 
     return result;
@@ -272,24 +313,85 @@ export class SpotifyService {
 
     this.resetStream();
     this.current = null;
+    this.requester = null;
     this.player.stop(true);
     this.applyLive(false);
   }
 
-  async skip(): Promise<void> {
-    if (this.mode === 'ytdlp') {
-      throw new Error('Skip cuma jalan di mode librespot; mode YouTube belum punya queue.');
+  async next(): Promise<void> {
+    if (this.mode === 'librespot') {
+      await this.api.next();
+      return;
     }
 
-    await this.api.next();
+    const match = this.queue.shift() ?? this.pickFromPool();
+
+    if (!match) {
+      throw new Error('Antrean habis. Pakai /play-song play buat lagu baru.');
+    }
+
+    this.startYouTubeMatch(match, true);
+    this.applyLive(true);
+  }
+
+  async skip(): Promise<void> {
+    await this.next();
   }
 
   async previous(): Promise<void> {
-    if (this.mode === 'ytdlp') {
-      throw new Error('Previous cuma jalan di mode librespot; mode YouTube belum punya queue.');
+    if (this.mode === 'librespot') {
+      await this.api.previous();
+      return;
     }
 
-    await this.api.previous();
+    const previous = this.history.pop();
+
+    if (!previous) {
+      await this.replay();
+      return;
+    }
+
+    this.startYouTubeMatch({ url: previous.url, title: previous.label }, false);
+    this.applyLive(true);
+  }
+
+  async replay(): Promise<void> {
+    if (this.mode === 'librespot') {
+      await this.api.seek(0);
+      await this.api.resume();
+      this.applyLive(true);
+      return;
+    }
+
+    if (!this.current) {
+      throw new Error('Belum ada lagu buat diulang.');
+    }
+
+    this.startYouTubeMatch({ url: this.current.url, title: this.current.label }, false);
+    this.applyLive(true);
+  }
+
+  async toggleRepeat(): Promise<boolean> {
+    this.repeat = !this.repeat;
+
+    return this.repeat;
+  }
+
+  async toggleShuffle(): Promise<boolean> {
+    this.shuffle = !this.shuffle;
+
+    return this.shuffle;
+  }
+
+  async toggleLike(): Promise<boolean> {
+    const current = await this.view();
+    const key = current.url ?? current.label;
+
+    if (!key) {
+      throw new Error('Belum ada lagu buat di-like.');
+    }
+
+    return this.options.likes.toggle(key);
   }
 
   async deviceAuth(): Promise<{ url: string; code: string } | null> {
@@ -351,16 +453,35 @@ export class SpotifyService {
   }
 
   private async playFromYouTube(input: string): Promise<PlayResult> {
-    const connection = this.ensureConnection();
-
-    if (!connection) {
+    if (!this.ensureConnection()) {
       throw new Error('Riski belum nyambung ke voice channel.');
     }
 
-    const match = await this.ytdlp.resolve(input);
+    const matches = await this.ytdlp.resolveMany(input, this.shuffle ? 5 : 1);
+    const [first, ...rest] = matches;
 
-    if (!match) {
+    if (!first) {
       throw new Error(`Lagu "${input}" nggak ketemu di YouTube`);
+    }
+
+    this.queue = rest;
+    this.pool = matches;
+    this.startYouTubeMatch(first, true);
+
+    return {
+      label: first.title,
+      mode: 'ytdlp',
+      url: first.url,
+    };
+  }
+
+  private startYouTubeMatch(match: YtDlpMatch, remember: boolean): void {
+    if (remember && this.current) {
+      this.history.push(this.current);
+
+      if (this.history.length > 20) {
+        this.history.shift();
+      }
     }
 
     this.resetStream();
@@ -368,6 +489,7 @@ export class SpotifyService {
     const stream = this.ytdlp.open(match.url);
     this.stream = stream;
     this.current = { label: match.title, url: match.url, startedAt: Date.now(), paused: false };
+    this.lastStartAt = Date.now();
 
     stream.stream.once('close', () => {
       if (this.stream === stream) {
@@ -375,15 +497,37 @@ export class SpotifyService {
       }
     });
 
-    this.player.play(
-      createAudioResource(stream.stream, { inputType: StreamType.OggOpus, inlineVolume: false }),
-    );
+    this.player.play(createAudioResource(stream.stream, { inputType: StreamType.OggOpus }));
+  }
 
-    return {
-      label: match.title,
-      mode: 'ytdlp',
-      url: match.url,
-    };
+  private pickFromPool(): YtDlpMatch | undefined {
+    if (!this.shuffle || this.pool.length === 0) {
+      return undefined;
+    }
+
+    const candidates = this.pool.filter((match) => match.url !== this.current?.url);
+    const pool = candidates.length > 0 ? candidates : this.pool;
+
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  private async handleIdle(): Promise<void> {
+    if (this.stopping || this.mode !== 'ytdlp' || !this.current || !this.repeat) {
+      return;
+    }
+
+    if (Date.now() - this.lastStartAt < 3_000) {
+      return;
+    }
+
+    try {
+      this.startYouTubeMatch({ url: this.current.url, title: this.current.label }, false);
+      this.applyLive(true);
+    } catch (error) {
+      this.options.logger.error(
+        `spotify: gagal ulang lagu (${error instanceof Error ? error.message : String(error)})`,
+      );
+    }
   }
 
   private tick(): void {

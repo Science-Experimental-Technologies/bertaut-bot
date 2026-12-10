@@ -57,7 +57,7 @@ export class PlaySongCommand extends Command {
       switch (interaction.options.getSubcommand(true)) {
         case 'play': {
           const query = interaction.options.getString('query', true);
-          await service.play(query);
+          await service.play(query, interaction.user.id);
           await this.showPlayback(interaction);
           return;
         }
@@ -119,7 +119,7 @@ export class PlaySongCommand extends Command {
 
     await interaction.editReply({
       embeds: [buildPlaybackEmbed(view)],
-      components: [buildPlaybackControls(view)],
+      components: buildPlaybackControls(view),
     });
   }
 }

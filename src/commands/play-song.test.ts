@@ -34,7 +34,9 @@ test('play-song membalas publik dengan tombol kontrol', () => {
 
 test('parsePlaySongButton hanya menerima tombol milik play-song', () => {
   assert.equal(parsePlaySongButton('playsong:toggle'), 'toggle');
-  assert.equal(parsePlaySongButton('playsong:skip'), 'skip');
+  assert.equal(parsePlaySongButton('playsong:skip'), 'next');
+  assert.equal(parsePlaySongButton('playsong:prev'), 'prev');
+  assert.equal(parsePlaySongButton('playsong:like'), 'like');
   assert.equal(parsePlaySongButton('playsong:stop'), 'stop');
   assert.equal(parsePlaySongButton('playsong:lain'), null);
   assert.equal(parsePlaySongButton('ticket:close'), null);
