@@ -79,6 +79,10 @@ export class SpotifyApi {
     return this.request<null>('POST', '/player/seek', { position });
   }
 
+  addToQueue(uri: string): Promise<null> {
+    return this.request<null>('POST', '/player/add_to_queue', { uri });
+  }
+
   async searchTracks(query: string, limit = 5): Promise<SpotifyTrack[]> {
     const params = new URLSearchParams({ q: query, limit: String(limit) });
     const data = await this.request<SpotifyTrack[] | { tracks?: SpotifyTrack[] }>(

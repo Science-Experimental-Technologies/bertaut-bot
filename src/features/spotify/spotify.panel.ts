@@ -104,5 +104,6 @@ export function renderKey(view: PlaybackView): string {
     String(view.liked),
     String(view.canNext),
     String(view.canPrevious),
+    String(view.queueLength),
   ].join('|');
 }

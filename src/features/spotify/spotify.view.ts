@@ -82,6 +82,10 @@ function body(view: PlaybackView): string {
     lines.push(meta);
   }
 
+  if (view.queueLength > 0) {
+    lines.push(`-# ${view.queueLength} lagu di antrean`);
+  }
+
   return lines.join('\n');
 }
 

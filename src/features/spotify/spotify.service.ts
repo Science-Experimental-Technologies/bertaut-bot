@@ -44,6 +44,8 @@ export interface PlayResult {
   label: string;
   mode: SpotifySourceMode;
   url: string | null;
+  queued?: boolean;
+  queuePosition?: number;
 }
 
 export interface PlaybackView {
@@ -62,6 +64,7 @@ export interface PlaybackView {
   liked: boolean;
   canNext: boolean;
   canPrevious: boolean;
+  queueLength: number;
 }
 
 interface CurrentTrack {
@@ -220,6 +223,7 @@ export class SpotifyService {
         liked: url ? this.options.likes.has(url) : false,
         canNext: true,
         canPrevious: true,
+        queueLength: 0,
       };
     }
 
@@ -242,6 +246,7 @@ export class SpotifyService {
       liked: current ? this.options.likes.has(current.url) : false,
       canNext: Boolean(current) && (this.queue.length > 0 || (this.shuffle && this.pool.length > 0)),
       canPrevious: this.history.length > 0 || Boolean(current),
+      queueLength: this.queue.length,
     };
   }
 
@@ -263,6 +268,27 @@ export class SpotifyService {
         );
         this.mode = 'ytdlp';
       }
+    }
+
+    if (this.mode === 'ytdlp' && this.current) {
+      const matches = await this.ytdlp.resolveMany(input, 1);
+      const match = matches[0];
+
+      if (!match) {
+        throw new Error(`Lagu "${input}" nggak ketemu di YouTube`);
+      }
+
+      this.queue.push(match);
+      this.pool.push(match);
+      this.requester = requester ?? this.requester;
+
+      return {
+        label: match.title,
+        mode: 'ytdlp',
+        url: match.url,
+        queued: true,
+        queuePosition: this.queue.length,
+      };
     }
 
     const result = await this.playFromYouTube(input);
@@ -435,13 +461,34 @@ export class SpotifyService {
 
   private async playFromLibrespot(input: string): Promise<PlayResult> {
     const uri = toSpotifyUri(input);
+    const status = await this.api.status().catch(() => null);
+    const active = Boolean(status?.track) && !status?.paused && !status?.stopped;
+
+    if (active) {
+      const tracks = uri ? [] : await this.api.searchTracks(input, 1);
+      const first = tracks[0] ?? null;
+      const target = uri ?? first?.uri ?? null;
+
+      if (!target) {
+        throw new Error(`Lagu "${input}" nggak ketemu di Spotify`);
+      }
+
+      await this.api.addToQueue(target);
+
+      return {
+        label: first ? formatTrackLine(first) : target,
+        mode: 'librespot',
+        url: target,
+        queued: true,
+      };
+    }
 
     if (uri) {
       await this.api.play(uri);
-      const status = await this.api.status().catch(() => null);
+      const latest = await this.api.status().catch(() => null);
 
       return {
-        label: status?.track ? formatTrackLine(status.track) : uri,
+        label: latest?.track ? formatTrackLine(latest.track) : uri,
         mode: 'librespot',
         url: uri,
       };
