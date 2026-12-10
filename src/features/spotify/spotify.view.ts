@@ -115,10 +115,12 @@ export function buildPlaybackContainer(view: PlaybackView): ContainerBuilder {
 export function buildPlaybackControls(view: PlaybackView): ActionRowBuilder<ButtonBuilder>[] {
   const idle = !view.label;
 
+  // Label teks, bukan emoji: simbol di atas monokrom, jadi tidak bergantung
+  // pada rendering emoji Discord (dan tidak kena validasi emoji yang ketat).
   const button = (id: string, icon: string, style: ButtonStyle, disabled = false) =>
     new ButtonBuilder()
       .setCustomId(`${CONTROL_PREFIX}:${id}`)
-      .setEmoji(icon)
+      .setLabel(icon)
       .setStyle(style)
       .setDisabled(disabled);
 

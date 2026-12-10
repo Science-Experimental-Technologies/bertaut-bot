@@ -113,6 +113,11 @@ export class PlaySongCommand extends Command {
         }
       }
     } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      const raw = (error as { rawError?: unknown }).rawError;
+      this.container.logger.warn(
+        `play-song gagal: ${detail}${raw ? ` ${JSON.stringify(raw)}` : ''}`,
+      );
       await interaction.editReply({
         components: [
           buildNoticeContainer(`### Playback gagal\n${describeSpotifyError(error)}`, colors.danger),
