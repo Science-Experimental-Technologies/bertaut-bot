@@ -2,7 +2,7 @@ import { Command } from '@sapphire/framework';
 import { MessageFlags, type ChatInputCommandInteraction } from 'discord.js';
 import { currentClient } from '../client';
 import { describeSpotifyError } from '../features/spotify/spotify.api';
-import { buildNoticeContainer, buildPlaybackContainer } from '../features/spotify/spotify.view';
+import { buildNoticeContainer, buildPlaybackContainer, describeComponentFailure } from '../features/spotify/spotify.view';
 import { colors } from '../shared/theme';
 
 export class PlaySongCommand extends Command {
@@ -113,11 +113,7 @@ export class PlaySongCommand extends Command {
         }
       }
     } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      const raw = (error as { rawError?: unknown }).rawError;
-      this.container.logger.warn(
-        `play-song gagal: ${detail}${raw ? ` ${JSON.stringify(raw)}` : ''}`,
-      );
+      this.container.logger.warn(`play-song gagal: ${describeComponentFailure(error)}`);
       await interaction.editReply({
         components: [
           buildNoticeContainer(`### Playback gagal\n${describeSpotifyError(error)}`, colors.danger),
@@ -129,6 +125,11 @@ export class PlaySongCommand extends Command {
   private async showPlayback(interaction: ChatInputCommandInteraction): Promise<void> {
     const view = await currentClient().services.spotify.view();
 
-    await interaction.editReply({ components: [buildPlaybackContainer(view)] });
+    try {
+      await interaction.editReply({ components: [buildPlaybackContainer(view)] });
+    } catch (error) {
+      this.container.logger.warn(`play-song panel gagal: ${describeComponentFailure(error)}`);
+      await interaction.editReply({ components: [buildPlaybackContainer(view, { controls: false })] });
+    }
   }
 }

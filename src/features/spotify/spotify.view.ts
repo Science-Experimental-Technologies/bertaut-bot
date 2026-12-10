@@ -85,7 +85,10 @@ function body(view: PlaybackView): string {
   return lines.join('\n');
 }
 
-export function buildPlaybackContainer(view: PlaybackView): ContainerBuilder {
+export function buildPlaybackContainer(
+  view: PlaybackView,
+  options: { controls?: boolean } = {},
+): ContainerBuilder {
   const container = new ContainerBuilder().setAccentColor(SPOTIFY_GREEN);
   const section = new SectionBuilder().addTextDisplayComponents((text) => text.setContent(body(view)));
 
@@ -105,11 +108,27 @@ export function buildPlaybackContainer(view: PlaybackView): ContainerBuilder {
 
   container.addSeparatorComponents(new SeparatorBuilder());
 
+  if (options.controls === false) {
+    return container;
+  }
+
   for (const row of buildPlaybackControls(view)) {
     container.addActionRowComponents(row);
   }
 
   return container;
+}
+
+/** Detail lengkap untuk journal: stack plus properti yang ditolak validator. */
+export function describeComponentFailure(error: unknown): string {
+  if (!(error instanceof Error)) {
+    return String(error);
+  }
+
+  const bag = error as Error & { errors?: unknown };
+  const extra = bag.errors ? ` errors=${JSON.stringify(bag.errors)}` : '';
+
+  return `${error.name}: ${error.message}${extra}${error.stack ? `\n${error.stack}` : ''}`;
 }
 
 export function buildPlaybackControls(view: PlaybackView): ActionRowBuilder<ButtonBuilder>[] {
