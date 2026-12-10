@@ -25,6 +25,7 @@ import { MemberCountService } from '../features/member-count/member-count.servic
 import { StayVcService } from '../features/voice/stay-vc.service';
 import { StayVcStore } from '../features/voice/stay-vc.store';
 import { DiscordVoiceConnector } from '../features/voice/stay-vc.connector';
+import { applySelfVoiceState } from '../features/voice/voice-state';
 import { SpotifyApi } from '../features/spotify/spotify.api';
 import { SpotifyDaemon } from '../features/spotify/spotify.daemon';
 import { SpotifyService } from '../features/spotify/spotify.service';
@@ -143,6 +144,9 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
       bitrate: Math.min(config.spotifyBitrate, 160),
       logger: client.logger,
     }),
+    setLive: (live) => {
+      applySelfVoiceState(client, config.guildId, live);
+    },
     logger: client.logger,
   });
 

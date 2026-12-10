@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import { buildDaemonConfig } from './spotify.daemon';
 import { buildFfmpegArgs } from './spotify.audio';
 import { isSpotifyInput, toSpotifyUri } from './spotify.uri';
+import { selfVoiceFlags } from '../voice/voice-state';
 import {
   buildOembedUrl,
   buildSearchArgs,
@@ -136,5 +137,12 @@ describe('yt-dlp fallback', () => {
       `https://open.spotify.com/oembed?url=${encodeURIComponent(`https://open.spotify.com/track/${ID}`)}`,
     );
     assert.equal(toOembedTarget('lagu random'), null);
+  });
+});
+
+describe('voice state natural', () => {
+  it('mic nyala saat lagu jalan, mute saat idle', () => {
+    assert.deepEqual(selfVoiceFlags(true), { selfMute: false, selfDeaf: false });
+    assert.deepEqual(selfVoiceFlags(false), { selfMute: true, selfDeaf: true });
   });
 });

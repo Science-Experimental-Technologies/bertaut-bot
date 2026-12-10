@@ -1,4 +1,5 @@
 import {
+  AudioPlayerStatus,
   StreamType,
   createAudioPlayer,
   createAudioResource,
@@ -33,6 +34,7 @@ export interface SpotifyServiceOptions {
   attachIntervalMs?: number;
   getConnection?: (guildId: string) => VoiceConnection | undefined;
   spawnAudio?: (options: SpotifyAudioOptions) => SpotifyAudioStream;
+  setLive?: (live: boolean) => void;
 }
 
 export interface PlayResult {
@@ -82,6 +84,7 @@ export class SpotifyService {
   private mode: SpotifySourceMode = 'ytdlp';
   private stopping = false;
   private started = false;
+  private live = false;
 
   constructor(options: SpotifyServiceOptions) {
     this.options = options;
@@ -95,6 +98,10 @@ export class SpotifyService {
     this.player.on('error', (error) => {
       this.options.logger.error(`spotify: player error (${error.message})`);
       this.resetStream();
+    });
+
+    this.player.on(AudioPlayerStatus.Idle, () => {
+      this.applyLive(false);
     });
   }
 
@@ -155,6 +162,7 @@ export class SpotifyService {
     this.connection = null;
     this.options.daemon.stop();
     this.started = false;
+    this.applyLive(false);
   }
 
   async view(): Promise<PlaybackView> {
@@ -201,7 +209,10 @@ export class SpotifyService {
 
     if (this.mode === 'librespot') {
       try {
-        return await this.playFromLibrespot(input);
+        const result = await this.playFromLibrespot(input);
+        this.applyLive(true);
+
+        return result;
       } catch (error) {
         this.options.logger.warn(
           `spotify: librespot gagal (${error instanceof Error ? error.message : String(error)}), fallback yt-dlp`,
@@ -210,12 +221,16 @@ export class SpotifyService {
       }
     }
 
-    return this.playFromYouTube(input);
+    const result = await this.playFromYouTube(input);
+    this.applyLive(true);
+
+    return result;
   }
 
   async pause(): Promise<void> {
     if (this.mode === 'librespot') {
       await this.api.pause();
+      this.applyLive(false);
       return;
     }
 
@@ -226,11 +241,14 @@ export class SpotifyService {
     if (this.current) {
       this.current.paused = true;
     }
+
+    this.applyLive(false);
   }
 
   async resume(): Promise<void> {
     if (this.mode === 'librespot') {
       await this.api.resume();
+      this.applyLive(true);
       return;
     }
 
@@ -241,17 +259,21 @@ export class SpotifyService {
     if (this.current) {
       this.current.paused = false;
     }
+
+    this.applyLive(true);
   }
 
   async stopPlayback(): Promise<void> {
     if (this.mode === 'librespot') {
       await this.api.stop();
+      this.applyLive(false);
       return;
     }
 
     this.resetStream();
     this.current = null;
     this.player.stop(true);
+    this.applyLive(false);
   }
 
   async skip(): Promise<void> {
@@ -378,6 +400,25 @@ export class SpotifyService {
     if (this.mode === 'librespot' && !this.audio) {
       this.startStream();
     }
+
+    if (this.mode === 'librespot') {
+      void this.syncLibrespotLive();
+    }
+  }
+
+  private applyLive(live: boolean): void {
+    if (this.live === live) {
+      return;
+    }
+
+    this.live = live;
+    this.options.setLive?.(live);
+  }
+
+  private async syncLibrespotLive(): Promise<void> {
+    const status = await this.api.status().catch(() => null);
+    const playing = Boolean(status?.track) && !status?.paused && !status?.stopped;
+    this.applyLive(playing);
   }
 
   private ensureConnection(): VoiceConnection | null {
@@ -391,6 +432,13 @@ export class SpotifyService {
       this.unsubscribe();
       this.connection = connection;
       this.subscription = connection.subscribe(this.player) ?? null;
+
+      // Voice state balik ke default (mute) tiap koneksi baru; paksa sync ulang.
+      this.live = false;
+
+      if (this.player.state.status === AudioPlayerStatus.Playing) {
+        this.applyLive(true);
+      }
 
       if (!this.subscription) {
         this.options.logger.warn('spotify: gagal subscribe player ke voice connection');
