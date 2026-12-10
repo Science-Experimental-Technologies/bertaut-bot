@@ -366,6 +366,7 @@ Wants=network-online.target
 Type=simple
 WorkingDirectory=$APP_DIR
 EnvironmentFile=$APP_DIR/.env
+Environment=PATH=$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=$NODE_BIN $APP_DIR/dist/index.js
 Restart=always
 RestartSec=5

@@ -86,15 +86,22 @@ export class SpotifyService {
     this.started = true;
     this.stopping = false;
 
-    void this.options.daemon.start().catch((error: unknown) => {
-      this.options.logger.error(
-        `spotify: daemon gagal start (${error instanceof Error ? error.message : String(error)})`,
-      );
-    });
+    void this.options.daemon
+      .start()
+      .then(() => {
+        if (this.stopping) {
+          return;
+        }
 
-    this.tick();
-    this.timer = setInterval(() => this.tick(), this.intervalMs);
-    this.timer.unref();
+        this.tick();
+        this.timer = setInterval(() => this.tick(), this.intervalMs);
+        this.timer.unref();
+      })
+      .catch((error: unknown) => {
+        this.options.logger.error(
+          `spotify: daemon gagal start (${error instanceof Error ? error.message : String(error)})`,
+        );
+      });
 
     this.options.logger.info('spotify: bridge aktif');
   }

@@ -41,13 +41,23 @@ install_go_librespot() {
 
   url="https://github.com/devgianlu/go-librespot/releases/download/v${VERSION}/go-librespot_linux_${arch}.tar.gz"
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' RETURN
 
   log "unduh go-librespot v${VERSION} (${arch})"
-  curl -fsSL "$url" -o "$tmp/go-librespot.tar.gz"
-  tar -xzf "$tmp/go-librespot.tar.gz" -C "$tmp" go-librespot
+  if ! curl -fsSL "$url" -o "$tmp/go-librespot.tar.gz"; then
+    rm -rf "$tmp"
+    warn "unduhan go-librespot gagal: $url"
+    return 1
+  fi
+
+  if ! tar -xzf "$tmp/go-librespot.tar.gz" -C "$tmp" go-librespot; then
+    rm -rf "$tmp"
+    warn "arsip go-librespot tidak valid"
+    return 1
+  fi
+
   mkdir -p "$BIN_DIR"
   install -m 0755 "$tmp/go-librespot" "$BIN_DIR/go-librespot"
+  rm -rf "$tmp"
   log "go-librespot terpasang di $BIN_DIR/go-librespot"
 }
 
