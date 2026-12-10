@@ -20,6 +20,7 @@ export interface YtDlpOptions {
 export interface YtDlpMatch {
   title: string;
   url: string;
+  durationMs: number;
 }
 
 export interface YtDlpStream {
@@ -42,6 +43,8 @@ export function buildSearchArgs(query: string, count = 1): string[] {
     '%(webpage_url)s',
     '--print',
     '%(title)s',
+    '--print',
+    '%(duration)s',
     `ytsearch${Math.max(1, count)}:${query}`,
   ];
 }
@@ -73,8 +76,8 @@ export function buildTranscodeArgs(bitrate: number): string[] {
 }
 
 /**
- * Output `--print` dua baris: URL dulu, lalu judul. Baris kosong/aneh dilewati,
- * dan URL wajib http supaya pesan error yt-dlp tidak kebaca sebagai hasil.
+ * Output `--print` tiga baris: URL, judul, lalu durasi detik. Baris kosong/aneh
+ * dilewati, dan URL wajib http supaya pesan error yt-dlp tidak kebaca sebagai hasil.
  */
 export function parseSearchOutput(raw: string): YtDlpMatch | null {
   return parseSearchList(raw)[0] ?? null;
@@ -88,12 +91,17 @@ export function parseSearchList(raw: string): YtDlpMatch[] {
 
   const matches: YtDlpMatch[] = [];
 
-  for (let index = 0; index + 1 < lines.length; index += 2) {
+  for (let index = 0; index + 2 < lines.length; index += 3) {
     const url = lines[index];
     const title = lines[index + 1];
+    const seconds = Number.parseFloat(lines[index + 2]);
 
     if (url.startsWith('http') && title.length > 0) {
-      matches.push({ url, title });
+      matches.push({
+        url,
+        title,
+        durationMs: Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : 0,
+      });
     }
   }
 

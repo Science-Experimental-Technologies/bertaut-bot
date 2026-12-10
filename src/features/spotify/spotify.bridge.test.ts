@@ -114,11 +114,12 @@ describe('yt-dlp fallback', () => {
     assert.ok(args.includes('128k'));
   });
 
-  it('parse output print dua baris', () => {
-    const raw = 'https://www.youtube.com/watch?v=dGcGbF4ex5o\nSheila on 7 - Dan\n';
+  it('parse output print url, judul, durasi', () => {
+    const raw = 'https://www.youtube.com/watch?v=dGcGbF4ex5o\nSheila on 7 - Dan\n267.4\n';
     assert.deepEqual(parseSearchOutput(raw), {
       url: 'https://www.youtube.com/watch?v=dGcGbF4ex5o',
       title: 'Sheila on 7 - Dan',
+      durationMs: 267400,
     });
   });
 

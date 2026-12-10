@@ -1,9 +1,9 @@
 import { Command } from '@sapphire/framework';
-import { EmbedBuilder, type ChatInputCommandInteraction } from 'discord.js';
+import { MessageFlags, type ChatInputCommandInteraction } from 'discord.js';
 import { currentClient } from '../client';
 import { describeSpotifyError } from '../features/spotify/spotify.api';
-import { buildPlaybackControls, buildPlaybackEmbed } from '../features/spotify/spotify.view';
-import { colors, FOOTER } from '../shared/theme';
+import { buildNoticeContainer, buildPlaybackContainer } from '../features/spotify/spotify.view';
+import { colors } from '../shared/theme';
 
 export class PlaySongCommand extends Command {
   public constructor(context: Command.LoaderContext, options: Command.Options) {
@@ -51,7 +51,10 @@ export class PlaySongCommand extends Command {
       return;
     }
 
-    await interaction.deferReply();
+    await interaction.reply({
+      components: [buildNoticeContainer('### Nyari lagu…')],
+      flags: MessageFlags.IsComponentsV2,
+    });
 
     try {
       switch (interaction.options.getSubcommand(true)) {
@@ -93,33 +96,34 @@ export class PlaySongCommand extends Command {
         case 'pair': {
           const auth = await service.deviceAuth();
           await interaction.editReply({
-            content: auth
-              ? `Buka ${auth.url} lalu masukkan kode \`${auth.code}\`.`
-              : 'Device auth nggak butuh pairing (sudah login atau credentials-nya bukan device_auth).',
+            components: [
+              buildNoticeContainer(
+                auth
+                  ? `Buka ${auth.url} lalu masukkan kode \`${auth.code}\`.`
+                  : 'Device auth nggak butuh pairing (sudah login atau credentials-nya bukan device_auth).',
+              ),
+            ],
           });
           return;
         }
         default: {
-          await interaction.editReply({ content: 'Subcommand tidak dikenal.' });
+          await interaction.editReply({
+            components: [buildNoticeContainer('Subcommand tidak dikenal.')],
+          });
         }
       }
     } catch (error) {
-      const embed = new EmbedBuilder()
-        .setColor(colors.danger)
-        .setTitle('Playback gagal')
-        .setDescription(describeSpotifyError(error))
-        .setFooter({ text: FOOTER });
-
-      await interaction.editReply({ embeds: [embed] });
+      await interaction.editReply({
+        components: [
+          buildNoticeContainer(`### Playback gagal\n${describeSpotifyError(error)}`, colors.danger),
+        ],
+      });
     }
   }
 
   private async showPlayback(interaction: ChatInputCommandInteraction): Promise<void> {
     const view = await currentClient().services.spotify.view();
 
-    await interaction.editReply({
-      embeds: [buildPlaybackEmbed(view)],
-      components: buildPlaybackControls(view),
-    });
+    await interaction.editReply({ components: [buildPlaybackContainer(view)] });
   }
 }

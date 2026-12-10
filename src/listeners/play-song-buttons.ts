@@ -3,7 +3,7 @@ import { Events, MessageFlags, type ButtonInteraction } from 'discord.js';
 import { currentClient } from '../client';
 import type { PlaybackView, SpotifyService } from '../features/spotify/spotify.service';
 import { describeSpotifyError } from '../features/spotify/spotify.api';
-import { buildPlaybackControls, buildPlaybackEmbed, CONTROL_PREFIX } from '../features/spotify/spotify.view';
+import { buildPlaybackContainer, CONTROL_PREFIX } from '../features/spotify/spotify.view';
 
 export type PlaySongButtonAction =
   | 'prev'
@@ -123,10 +123,7 @@ export class PlaySongButtonsListener extends Listener {
     try {
       const view = await runPlaySongButton(currentClient().services.spotify, action);
 
-      await interaction.update({
-        embeds: [buildPlaybackEmbed(view)],
-        components: buildPlaybackControls(view),
-      });
+      await interaction.update({ components: [buildPlaybackContainer(view)] });
     } catch (error) {
       await interaction.reply({
         content: describeSpotifyError(error),

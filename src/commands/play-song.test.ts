@@ -22,14 +22,15 @@ test('play-song terbuka untuk semua member', () => {
   assert.match(source, /name: 'play-song'/);
   assert.doesNotMatch(source, /preconditions:/);
   assert.doesNotMatch(source, /setDefaultMemberPermissions/);
-  assert.doesNotMatch(source, /MessageFlags/);
+  assert.doesNotMatch(source, /Ephemeral/);
+  assert.match(source, /MessageFlags.IsComponentsV2/);
 });
 
-test('play-song membalas publik dengan tombol kontrol', () => {
+test('play-song membalas publik dengan tombol kontrol di dalam container', () => {
   const source = readCommand('play-song.ts');
 
-  assert.match(source, /buildPlaybackControls/);
-  assert.match(source, /deferReply\(\)/);
+  assert.match(source, /buildPlaybackContainer/);
+  assert.match(source, /interaction\.reply\(/);
 });
 
 test('parsePlaySongButton hanya menerima tombol milik play-song', () => {

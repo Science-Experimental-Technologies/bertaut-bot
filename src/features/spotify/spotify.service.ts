@@ -18,6 +18,7 @@ import type { SpotifyDaemon } from './spotify.daemon';
 import type { YtDlpMatch, YtDlpSource, YtDlpStream } from './spotify.ytdlp';
 import { LikeStore } from './spotify.likes';
 import { toSpotifyUri } from './spotify.uri';
+import { lookupArtwork, type ArtworkInfo } from './spotify.art';
 import { formatTrackLine, type SpotifyLogger } from './spotify.types';
 
 export type SpotifySourceMode = 'librespot' | 'ytdlp';
@@ -68,6 +69,8 @@ interface CurrentTrack {
   url: string;
   startedAt: number;
   paused: boolean;
+  cover: string | null;
+  durationMs: number;
 }
 
 function spotifyWebUrl(uri: string): string | null {
@@ -107,6 +110,7 @@ export class SpotifyService {
   private started = false;
   private live = false;
   private history: CurrentTrack[] = [];
+  private readonly artworkCache = new Map<string, ArtworkInfo>();
   private queue: YtDlpMatch[] = [];
   private pool: YtDlpMatch[] = [];
   private repeat = false;
@@ -230,9 +234,9 @@ export class SpotifyService {
       artist: null,
       requester: this.requester,
       url: current?.url ?? null,
-      cover: null,
+      cover: current?.cover ?? null,
       positionMs: current ? Math.max(0, Date.now() - current.startedAt) : 0,
-      durationMs: 0,
+      durationMs: current?.durationMs ?? 0,
       repeat: this.repeat,
       shuffle: this.shuffle,
       liked: current ? this.options.likes.has(current.url) : false,
@@ -330,7 +334,7 @@ export class SpotifyService {
       throw new Error('Antrean habis. Pakai /play-song play buat lagu baru.');
     }
 
-    this.startYouTubeMatch(match, true);
+    await this.startYouTubeMatch(match, true);
     this.applyLive(true);
   }
 
@@ -351,7 +355,7 @@ export class SpotifyService {
       return;
     }
 
-    this.startYouTubeMatch({ url: previous.url, title: previous.label }, false);
+    await this.startYouTubeMatch({ url: previous.url, title: previous.label, durationMs: previous.durationMs }, false);
     this.applyLive(true);
   }
 
@@ -367,7 +371,10 @@ export class SpotifyService {
       throw new Error('Belum ada lagu buat diulang.');
     }
 
-    this.startYouTubeMatch({ url: this.current.url, title: this.current.label }, false);
+    await this.startYouTubeMatch(
+      { url: this.current.url, title: this.current.label, durationMs: this.current.durationMs },
+      false,
+    );
     this.applyLive(true);
   }
 
@@ -466,7 +473,7 @@ export class SpotifyService {
 
     this.queue = rest;
     this.pool = matches;
-    this.startYouTubeMatch(first, true);
+    await this.startYouTubeMatch(first, true);
 
     return {
       label: first.title,
@@ -475,7 +482,7 @@ export class SpotifyService {
     };
   }
 
-  private startYouTubeMatch(match: YtDlpMatch, remember: boolean): void {
+  private async startYouTubeMatch(match: YtDlpMatch, remember: boolean): Promise<void> {
     if (remember && this.current) {
       this.history.push(this.current);
 
@@ -488,7 +495,14 @@ export class SpotifyService {
 
     const stream = this.ytdlp.open(match.url);
     this.stream = stream;
-    this.current = { label: match.title, url: match.url, startedAt: Date.now(), paused: false };
+    this.current = {
+      label: match.title,
+      url: match.url,
+      startedAt: Date.now(),
+      paused: false,
+      cover: null,
+      durationMs: match.durationMs,
+    };
     this.lastStartAt = Date.now();
 
     stream.stream.once('close', () => {
@@ -498,6 +512,13 @@ export class SpotifyService {
     });
 
     this.player.play(createAudioResource(stream.stream, { inputType: StreamType.OggOpus }));
+
+    const art = await lookupArtwork(match.title, this.options.logger, this.artworkCache);
+
+    if (this.current?.url === match.url) {
+      this.current.cover = art.cover;
+      this.current.durationMs = match.durationMs || art.durationMs;
+    }
   }
 
   private pickFromPool(): YtDlpMatch | undefined {
@@ -521,7 +542,10 @@ export class SpotifyService {
     }
 
     try {
-      this.startYouTubeMatch({ url: this.current.url, title: this.current.label }, false);
+      await this.startYouTubeMatch(
+      { url: this.current.url, title: this.current.label, durationMs: this.current.durationMs },
+      false,
+    );
       this.applyLive(true);
     } catch (error) {
       this.options.logger.error(
