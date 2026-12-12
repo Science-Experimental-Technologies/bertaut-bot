@@ -19,7 +19,7 @@ import type { YtDlpMatch, YtDlpSource, YtDlpStream } from './spotify.ytdlp';
 import type { SpotifyCatalog } from './spotify.catalog';
 import { LikeStore } from './spotify.likes';
 import { toSpotifyUri } from './spotify.uri';
-import { lookupArtwork, youtubeThumbnail, type ArtworkInfo } from './spotify.art';
+import { lookupArtwork, metadataMatches, youtubeThumbnail, type ArtworkInfo } from './spotify.art';
 import { formatTrackLine, type SpotifyLogger } from './spotify.types';
 import type { VoiceStatusSink } from './spotify.voice-status';
 
@@ -74,6 +74,7 @@ export interface PlaybackView {
 
 interface CurrentTrack {
   label: string;
+  artist: string | null;
   url: string;
   startedAt: number;
   paused: boolean;
@@ -437,7 +438,13 @@ export class SpotifyService {
     }
 
     await this.startYouTubeMatch(
-      { url: previous.url, title: previous.label, durationMs: previous.durationMs, channel: '' },
+      {
+        url: previous.url,
+        title: previous.label,
+        durationMs: previous.durationMs,
+        channel: '',
+        artist: previous.artist,
+      },
       false,
     );
     this.applyLive(true);
@@ -461,6 +468,7 @@ export class SpotifyService {
         title: this.current.label,
         durationMs: this.current.durationMs,
         channel: '',
+        artist: this.current.artist,
       },
       false,
     );
@@ -662,6 +670,7 @@ export class SpotifyService {
     this.stream = stream;
     this.current = {
       label: match.title,
+      artist: match.artist ?? null,
       url: match.url,
       startedAt: Date.now(),
       paused: false,
@@ -671,7 +680,6 @@ export class SpotifyService {
     };
     this.lastStartAt = Date.now();
     this.finished = false;
-    this.publishVoiceStatus({ title: match.title });
 
     stream.stream.once('close', () => {
       if (this.stream === stream) {
@@ -684,18 +692,34 @@ export class SpotifyService {
     void this.fillArtwork(match);
   }
 
-  /** Artwork iTunes cuma kosmetik: jangan tahan tombol next/interaksi menunggunya. */
+  /**
+   * Artwork iTunes cuma kosmetik: jangan tahan tombol next/interaksi menunggunya.
+   * Sekalian jadi sumber judul+artis buat status VC — label YouTube bentuknya
+   * "Artis - Judul (Official Video)", bukan judul dulu.
+   */
   private async fillArtwork(match: YtDlpMatch): Promise<void> {
-    try {
-      const art = await lookupArtwork(match.title, this.options.logger, this.artworkCache);
+    let art: ArtworkInfo | null = null;
 
-      if (this.current?.url === match.url) {
-        this.current.cover = this.current.cover ?? art.cover;
-        this.current.durationMs = match.durationMs || art.durationMs;
-      }
+    try {
+      art = await lookupArtwork(match.title, this.options.logger, this.artworkCache);
     } catch {
       // artwork gagal bukan alasan lagu ikut gagal
     }
+
+    if (this.current?.url !== match.url) {
+      return;
+    }
+
+    const meta = art && metadataMatches(match.title, art) ? art : null;
+
+    this.current.cover = this.current.cover ?? art?.cover ?? null;
+    this.current.durationMs = match.durationMs || art?.durationMs || 0;
+    this.current.artist = this.current.artist ?? meta?.artist ?? null;
+
+    this.publishVoiceStatus({
+      title: meta?.title ?? this.current.label,
+      artist: this.current.artist,
+    });
   }
 
   private enqueueMatch(match: YtDlpMatch): void {

@@ -3,19 +3,69 @@ import type { SpotifyLogger } from './spotify.types';
 export interface ArtworkInfo {
   cover: string | null;
   durationMs: number;
+  title: string | null;
+  artist: string | null;
 }
 
 interface ItunesResult {
   artworkUrl100?: string;
   trackTimeMillis?: number;
+  trackName?: string;
+  artistName?: string;
 }
 
 interface ItunesResponse {
   results?: ItunesResult[];
 }
 
-const EMPTY: ArtworkInfo = { cover: null, durationMs: 0 };
+const EMPTY: ArtworkInfo = { cover: null, durationMs: 0, title: null, artist: null };
 const CACHE_LIMIT = 200;
+
+function cleanField(value: string | undefined): string | null {
+  const text = value?.replace(/\s+/g, ' ').trim();
+
+  return text ? text : null;
+}
+
+function normalizeText(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9\s]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * iTunes mencocokkan dengan longgar — kueri "instrumental study beat" bisa
+ * balik jadi lagu populer yang tidak ada hubungannya. Judul/artis hasil
+ * pencarian cuma dipakai kalau benar-benar muncul di kueri.
+ */
+export function metadataMatches(
+  query: string,
+  info: Pick<ArtworkInfo, 'title' | 'artist'>,
+): boolean {
+  const haystack = normalizeText(query);
+
+  if (!haystack) {
+    return false;
+  }
+
+  const needles = [info.artist, info.title]
+    .filter((value): value is string => Boolean(value))
+    .map((value) => normalizeText(value))
+    .filter((value) => value.length >= 3);
+
+  return needles.some((needle) => {
+    if (haystack.includes(needle)) {
+      return true;
+    }
+
+    const words = needle.split(' ').filter((word) => word.length >= 4);
+
+    return words.length > 0 && words.every((word) => haystack.includes(word));
+  });
+}
 
 /**
  * Cover persegi dari iTunes Search (publik, tanpa key). YouTube cuma kasih
@@ -82,6 +132,8 @@ export async function lookupArtwork(
     const info: ArtworkInfo = {
       cover: artworkUrl(first?.artworkUrl100),
       durationMs: typeof first?.trackTimeMillis === 'number' ? first.trackTimeMillis : 0,
+      title: cleanField(first?.trackName),
+      artist: cleanField(first?.artistName),
     };
 
     if (cache.size >= CACHE_LIMIT) {

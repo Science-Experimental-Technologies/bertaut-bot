@@ -23,6 +23,7 @@ export interface YtDlpMatch {
   durationMs: number;
   channel: string;
   cover?: string | null;
+  artist?: string | null;
 }
 
 export interface MusicTarget {

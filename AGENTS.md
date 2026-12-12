@@ -155,8 +155,11 @@ Keepalive sekarang berjalan sebagai Cloudflare Worker di luar mesin:
 ## Status voice channel (lagu yang diputar)
 
 Saat lagu mulai, bot menulis `🎵 Judul — Artis` ke status voice channel tempat ia
-duduk, dan mengosongkannya saat playback berhenti. Sumber judul: `label` yt-dlp,
-atau `name` + `artist_names` saat mode librespot.
+duduk, dan mengosongkannya saat playback berhenti. Judul/artis diambil dari iTunes
+(waktu lookup cover), bukan label YouTube — labelnya bentuknya
+`Artis - Judul (Official Video)`, jadi artis yang bakal tampil di depan. Hasil
+iTunes hanya dipakai kalau lolos `metadataMatches()`; kalau tidak nyambung ke
+kueri, status jatuh ke label YouTube apa adanya.
 
 Discord membatasi edit channel (~2 per 10 menit), jadi `VoiceStatusSync`
 (`src/features/spotify/spotify.voice-status.ts`) memakai antrean nilai-terbaru-menang
