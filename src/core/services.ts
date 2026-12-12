@@ -1,6 +1,7 @@
 import path from 'node:path';
 import type { ILogger } from '@sapphire/framework';
-import { Client } from 'discord.js';
+import { getVoiceConnection } from '@discordjs/voice';
+import { Client, Routes } from 'discord.js';
 import { BotConfig } from '../config/BotConfig';
 import { ChatTier, FallbackChatClient } from '../features/chat/clients/fallback.client';
 import { OpenCodeCliClient } from '../features/chat/clients/opencode-cli.client';
@@ -33,6 +34,7 @@ import { LikeStore } from '../features/spotify/spotify.likes';
 import { YtDlpSource } from '../features/spotify/spotify.ytdlp';
 import { SpotifyCatalog } from '../features/spotify/spotify.catalog';
 import { SpotifyPanel } from '../features/spotify/spotify.panel';
+import { VoiceStatusSync } from '../features/spotify/spotify.voice-status';
 
 export interface PanelServices {
   ticket: TicketPanelManager;
@@ -121,6 +123,29 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
     logger: client.logger,
   });
 
+  // Discord membatasi edit status channel (~2 per 10 menit), jadi semua
+  // perubahan lagu masuk ke satu antrean dengan interval aman.
+  const voiceStatus = config.spotifyVcStatus
+    ? new VoiceStatusSync({
+        logger: client.logger,
+        intervalMs: config.spotifyVcStatusIntervalMs,
+        resolveChannel: () => {
+          const channelId = getVoiceConnection(config.guildId)?.joinConfig.channelId;
+
+          if (!channelId || !client.channels.cache.has(channelId)) {
+            return null;
+          }
+
+          // discord.js 14.28 belum punya VoiceChannel#setStatus, jadi route REST-nya
+          // dipanggil langsung. Butuh izin Manage Channels di channel itu.
+          return {
+            setStatus: (status) =>
+              client.rest.put(`${Routes.channel(channelId)}/voice-status`, { body: { status } }),
+          };
+        },
+      })
+    : undefined;
+
   const spotify = new SpotifyService({
     enabled: config.spotifyEnabled,
     guildId: config.guildId,
@@ -158,6 +183,7 @@ export function createServices(config: BotConfig, client: ServicesClient): Servi
     setLive: (live) => {
       applySelfVoiceState(client, config.guildId, live);
     },
+    voiceStatus,
     logger: client.logger,
   });
 

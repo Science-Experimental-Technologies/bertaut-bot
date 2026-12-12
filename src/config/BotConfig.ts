@@ -55,6 +55,8 @@ export class BotConfig {
   readonly spotifyBitrate: number;
   readonly spotifyPipePath: string;
   readonly spotifyConfigDir: string;
+  readonly spotifyVcStatus: boolean;
+  readonly spotifyVcStatusIntervalMs: number;
 
   constructor(env: NodeJS.ProcessEnv = process.env) {
     const parsed = parseEnv(env);
@@ -113,5 +115,7 @@ export class BotConfig {
     this.spotifyBitrate = parsed.spotifyBitrate;
     this.spotifyPipePath = parsed.spotifyPipePath;
     this.spotifyConfigDir = parsed.spotifyConfigDir;
+    this.spotifyVcStatus = parsed.spotifyVcStatus;
+    this.spotifyVcStatusIntervalMs = parsed.spotifyVcStatusIntervalMs;
   }
 }

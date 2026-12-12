@@ -31,6 +31,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 | `src/features/chat/` | Riski service, prompt/persona, logic, status embed |
 | `src/features/chat/clients/` | OpenCode CLI, OpenAI-compatible, fallback chain, env allowlist |
 | `src/features/voice/` | stay-vc store/service/connector: bot menetap di VC agar timer ruang tidak reset |
+| `src/features/spotify/` | pemutar lagu (yt-dlp/librespot), panel player, status VC "sedang diputar" |
 | `src/features/system/` | embed ping, server-info, info, presence uptime host |
 | `src/commands/` | 9 slash command Sapphire, semua `StaffOnly` dan hanya bisa dipakai di kategori Staff |
 | `src/interaction-handlers/` | 5 tombol tiket/verifikasi (base class + registry di `src/core/`) |
@@ -45,7 +46,7 @@ Bot produksi jalan di VPS Instabox, **bukan** di PC lokal.
 ## Perintah
 
 ```bash
-npm test                 # tsx --test "src/**/*.test.ts"  (176 test)
+npm test                 # tsx --test "src/**/*.test.ts"  (223 test)
 npm run test:integration # tsx --test "src/**/*.itest.ts" (5 test, spawn OpenCode fixture)
 npm run typecheck
 npm run build
@@ -150,6 +151,22 @@ Keepalive sekarang berjalan sebagai Cloudflare Worker di luar mesin:
 - Free plan tetap punya jeda singkat (~4 detik) setiap ~2 jam saat cycle. Paid plan
   (`autoSuspendAfterSeconds=0`, `maxRunMinutes=-1`) menghapus pause sepenuhnya.
 - Watchdog GitHub Actions dan timer VPS lama sudah dihapus.
+
+## Status voice channel (lagu yang diputar)
+
+Saat lagu mulai, bot menulis `🎵 Judul — Artis` ke status voice channel tempat ia
+duduk, dan mengosongkannya saat playback berhenti. Sumber judul: `label` yt-dlp,
+atau `name` + `artist_names` saat mode librespot.
+
+Discord membatasi edit channel (~2 per 10 menit), jadi `VoiceStatusSync`
+(`src/features/spotify/spotify.voice-status.ts`) memakai antrean nilai-terbaru-menang
+dengan interval aman; 429 diulang sesuai `retry_after`, error izin dibuang (tidak
+diulang). Route-nya dipanggil manual (`PUT /channels/{id}/voice-status`) karena
+discord.js 14.28 belum punya `VoiceChannel#setStatus`.
+
+- `SPOTIFY_VC_STATUS` (default `true`) — matikan tanpa menghapus fitur lain.
+- `SPOTIFY_VC_STATUS_INTERVAL_MS` (default `300000`) — jarak minimum antar edit.
+- Syarat: bot butuh izin **Manage Channels** di channel VC tersebut.
 
 ## Discord MCP
 

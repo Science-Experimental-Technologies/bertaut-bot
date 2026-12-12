@@ -152,6 +152,8 @@ const envSchema = z
       .trim()
       .optional()
       .transform((value) => (value && value.length > 0 ? value : '')),
+    SPOTIFY_VC_STATUS: flag(true),
+    SPOTIFY_VC_STATUS_INTERVAL_MS: number(300_000, 60_000, 3_600_000),
 
     INSTABOX_KEEPALIVE_UNIT: text('instabox-keepalive'),
     LOG_LEVEL: text('info'),
@@ -213,6 +215,8 @@ const envSchema = z
     spotifyBitrate: c.SPOTIFY_BITRATE,
     spotifyPipePath: c.SPOTIFY_PIPE_PATH || path.join(c.DATA_DIR, 'spotify.pcm'),
     spotifyConfigDir: c.SPOTIFY_CONFIG_DIR || path.join(os.homedir(), '.config', 'go-librespot'),
+    spotifyVcStatus: c.SPOTIFY_VC_STATUS,
+    spotifyVcStatusIntervalMs: c.SPOTIFY_VC_STATUS_INTERVAL_MS,
 
     keepaliveUnit: c.INSTABOX_KEEPALIVE_UNIT,
     logLevel: c.LOG_LEVEL,

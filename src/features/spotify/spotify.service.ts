@@ -21,6 +21,7 @@ import { LikeStore } from './spotify.likes';
 import { toSpotifyUri } from './spotify.uri';
 import { lookupArtwork, youtubeThumbnail, type ArtworkInfo } from './spotify.art';
 import { formatTrackLine, type SpotifyLogger } from './spotify.types';
+import type { VoiceStatusSink } from './spotify.voice-status';
 
 export type SpotifySourceMode = 'librespot' | 'ytdlp';
 
@@ -40,6 +41,7 @@ export interface SpotifyServiceOptions {
   getConnection?: (guildId: string) => VoiceConnection | undefined;
   spawnAudio?: (options: SpotifyAudioOptions) => SpotifyAudioStream;
   setLive?: (live: boolean) => void;
+  voiceStatus?: VoiceStatusSink;
 }
 
 export interface PlayResult {
@@ -383,6 +385,8 @@ export class SpotifyService {
     if (this.mode === 'librespot') {
       await this.api.stop();
       this.applyLive(false);
+      this.publishVoiceStatus(null);
+
       return;
     }
 
@@ -396,6 +400,7 @@ export class SpotifyService {
     this.librespotQueued = 0;
     this.player.stop(true);
     this.applyLive(false);
+    this.publishVoiceStatus(null);
   }
 
   async next(): Promise<void> {
@@ -666,6 +671,7 @@ export class SpotifyService {
     };
     this.lastStartAt = Date.now();
     this.finished = false;
+    this.publishVoiceStatus({ title: match.title });
 
     stream.stream.once('close', () => {
       if (this.stream === stream) {
@@ -734,6 +740,7 @@ export class SpotifyService {
     if (!this.repeat) {
       this.finished = true;
       this.applyLive(false);
+      this.publishVoiceStatus(null);
 
       return;
     }
@@ -785,9 +792,18 @@ export class SpotifyService {
     this.options.setLive?.(live);
   }
 
+  private publishVoiceStatus(track: { title: string; artist?: string | null } | null): void {
+    this.options.voiceStatus?.update(track);
+  }
+
   private async syncLibrespotLive(): Promise<void> {
     const status = await this.api.status().catch(() => null);
-    const playing = Boolean(status?.track) && !status?.paused && !status?.stopped;
+    const track = status?.track ?? null;
+    const playing = Boolean(track) && !status?.paused && !status?.stopped;
+
+    this.publishVoiceStatus(
+      track ? { title: track.name, artist: track.artist_names.join(', ') } : null,
+    );
     this.applyLive(playing);
   }
 
