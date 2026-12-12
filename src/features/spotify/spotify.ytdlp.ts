@@ -64,7 +64,16 @@ export function buildSearchArgs(query: string, count = 1): string[] {
 }
 
 export function buildStreamArgs(url: string): string[] {
-  return ['--no-playlist', '--no-warnings', '--no-progress', '-f', 'bestaudio/best', '-o', '-', url];
+  return [
+    '--no-playlist',
+    '--no-warnings',
+    '--no-progress',
+    '-f',
+    'bestaudio/best',
+    '-o',
+    '-',
+    url,
+  ];
 }
 
 export function buildTranscodeArgs(bitrate: number): string[] {

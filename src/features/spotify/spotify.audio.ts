@@ -17,7 +17,9 @@ export interface SpotifyAudioStream {
 const PCM_RATE = 44_100;
 const OPUS_RATE = 48_000;
 
-export function buildFfmpegArgs(options: Pick<SpotifyAudioOptions, 'pipePath' | 'bitrate'>): string[] {
+export function buildFfmpegArgs(
+  options: Pick<SpotifyAudioOptions, 'pipePath' | 'bitrate'>,
+): string[] {
   return [
     '-hide_banner',
     '-loglevel',

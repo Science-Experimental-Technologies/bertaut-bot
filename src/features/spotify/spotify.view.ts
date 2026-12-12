@@ -186,7 +186,10 @@ export function buildPlaybackControls(view: PlaybackView): ActionRowBuilder<Butt
   return [first, second];
 }
 
-export function buildNoticeContainer(content: string, accent: number = SPOTIFY_GREEN): ContainerBuilder {
+export function buildNoticeContainer(
+  content: string,
+  accent: number = SPOTIFY_GREEN,
+): ContainerBuilder {
   return new ContainerBuilder()
     .setAccentColor(accent)
     .addTextDisplayComponents((text) => text.setContent(content));

@@ -38,7 +38,9 @@ export class LikeStore {
     try {
       const raw = JSON.parse(readFileSync(this.file, 'utf8')) as unknown;
 
-      return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === 'string') : [];
+      return Array.isArray(raw)
+        ? raw.filter((item): item is string => typeof item === 'string')
+        : [];
     } catch {
       return [];
     }

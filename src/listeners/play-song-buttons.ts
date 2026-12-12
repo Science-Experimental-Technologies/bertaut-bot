@@ -3,17 +3,14 @@ import { Events, MessageFlags, type ButtonInteraction } from 'discord.js';
 import { currentClient } from '../client';
 import type { PlaybackView, SpotifyService } from '../features/spotify/spotify.service';
 import { describeSpotifyError } from '../features/spotify/spotify.api';
-import { buildPlaybackContainer, CONTROL_PREFIX, describeComponentFailure } from '../features/spotify/spotify.view';
+import {
+  buildPlaybackContainer,
+  CONTROL_PREFIX,
+  describeComponentFailure,
+} from '../features/spotify/spotify.view';
 
 export type PlaySongButtonAction =
-  | 'prev'
-  | 'next'
-  | 'toggle'
-  | 'stop'
-  | 'loop'
-  | 'replay'
-  | 'shuffle'
-  | 'like';
+  'prev' | 'next' | 'toggle' | 'stop' | 'loop' | 'replay' | 'shuffle' | 'like';
 
 export type PlaySongButtonDeps = Pick<
   SpotifyService,
@@ -50,9 +47,7 @@ export function parsePlaySongButton(customId: string): PlaySongButtonAction | nu
   const raw = customId.slice(CONTROL_PREFIX.length + 1);
   const action = LEGACY[raw] ?? raw;
 
-  return ACTIONS.includes(action as PlaySongButtonAction)
-    ? (action as PlaySongButtonAction)
-    : null;
+  return ACTIONS.includes(action as PlaySongButtonAction) ? (action as PlaySongButtonAction) : null;
 }
 
 export async function runPlaySongButton(

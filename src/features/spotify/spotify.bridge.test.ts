@@ -181,7 +181,10 @@ describe('yt-dlp fallback', () => {
   it('cetak empat field dengan pemisah tab', () => {
     const args = buildSearchArgs('dan', 2);
 
-    assert.equal(args[args.indexOf('--print') + 1], '%(webpage_url)s\t%(title)s\t%(duration)s\t%(uploader)s');
+    assert.equal(
+      args[args.indexOf('--print') + 1],
+      '%(webpage_url)s\t%(title)s\t%(duration)s\t%(uploader)s',
+    );
   });
 
   it('ubah link Spotify jadi target oEmbed', () => {

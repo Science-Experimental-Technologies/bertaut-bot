@@ -28,10 +28,7 @@ export function isInCategory(channel: unknown, categoryId: string): boolean {
   return parentId === categoryId;
 }
 
-export function staffRoleDenial(
-  roleIds: Iterable<string>,
-  commandRoleId: string,
-): string | null {
+export function staffRoleDenial(roleIds: Iterable<string>, commandRoleId: string): string | null {
   if (!hasStaffRole(roleIds, commandRoleId)) {
     return STAFF_DENIED_MESSAGE;
   }

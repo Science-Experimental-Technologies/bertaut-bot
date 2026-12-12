@@ -20,7 +20,10 @@ export class StaffRoleOnly extends AllFlowsPrecondition {
     _command: Command,
     _context: Precondition.Context,
   ): Precondition.Result {
-    const denial = staffRoleDenial(memberRoleIds(interaction.member), currentClient().config.commandRoleId);
+    const denial = staffRoleDenial(
+      memberRoleIds(interaction.member),
+      currentClient().config.commandRoleId,
+    );
 
     if (denial) {
       return this.error({ message: denial });

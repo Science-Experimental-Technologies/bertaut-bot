@@ -93,8 +93,12 @@ export class SpotifyCatalog {
         .filter((name) => name.length > 0)
         .join(', ');
       const durationMs = typeof item.duration_ms === 'number' ? item.duration_ms : 0;
-      const cover: string | null = typeof item.album?.images?.[0]?.url === 'string' ? (item.album.images[0].url as string) : null;
-      const spotifyUrl = typeof item.external_urls?.spotify === 'string' ? item.external_urls.spotify : '';
+      const cover: string | null =
+        typeof item.album?.images?.[0]?.url === 'string'
+          ? (item.album.images[0].url as string)
+          : null;
+      const spotifyUrl =
+        typeof item.external_urls?.spotify === 'string' ? item.external_urls.spotify : '';
 
       if (!title) {
         return null;

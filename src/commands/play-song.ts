@@ -2,7 +2,11 @@ import { Command } from '@sapphire/framework';
 import { MessageFlags, type ChatInputCommandInteraction } from 'discord.js';
 import { currentClient } from '../client';
 import { describeSpotifyError } from '../features/spotify/spotify.api';
-import { buildNoticeContainer, buildPlaybackContainer, describeComponentFailure } from '../features/spotify/spotify.view';
+import {
+  buildNoticeContainer,
+  buildPlaybackContainer,
+  describeComponentFailure,
+} from '../features/spotify/spotify.view';
 import { colors } from '../shared/theme';
 
 export class PlaySongCommand extends Command {

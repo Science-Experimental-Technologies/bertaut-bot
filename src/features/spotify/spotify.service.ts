@@ -246,7 +246,8 @@ export class SpotifyService {
     }
 
     const current = this.current;
-    const paused = this.player.state.status === 'paused' || this.player.state.status === 'autopaused';
+    const paused =
+      this.player.state.status === 'paused' || this.player.state.status === 'autopaused';
     const elapsed = this.elapsedMs();
 
     return {
@@ -263,7 +264,8 @@ export class SpotifyService {
       repeat: this.repeat,
       shuffle: this.shuffle,
       liked: current ? this.options.likes.has(current.url) : false,
-      canNext: Boolean(current) && (this.queue.length > 0 || (this.shuffle && this.pool.length > 0)),
+      canNext:
+        Boolean(current) && (this.queue.length > 0 || (this.shuffle && this.pool.length > 0)),
       canPrevious: this.history.length > 0 || Boolean(current),
       queueLength: this.queue.length,
       ended: this.finished,
@@ -449,7 +451,12 @@ export class SpotifyService {
     }
 
     await this.startYouTubeMatch(
-      { url: this.current.url, title: this.current.label, durationMs: this.current.durationMs, channel: '' },
+      {
+        url: this.current.url,
+        title: this.current.label,
+        durationMs: this.current.durationMs,
+        channel: '',
+      },
       false,
     );
     this.applyLive(true);
@@ -576,7 +583,9 @@ export class SpotifyService {
       throw new Error(`Lagu "${input}" nggak ketemu di YouTube`);
     }
 
-    this.queue = this.shuffle ? selection.list.filter((match) => match.url !== first.url).slice(0, 20) : [];
+    this.queue = this.shuffle
+      ? selection.list.filter((match) => match.url !== first.url).slice(0, 20)
+      : [];
     this.pool = [first, ...this.queue];
     this.finished = false;
     await this.startYouTubeMatch(first, true);
@@ -731,7 +740,12 @@ export class SpotifyService {
 
     try {
       await this.startYouTubeMatch(
-        { url: this.current.url, title: this.current.label, durationMs: this.current.durationMs, channel: '' },
+        {
+          url: this.current.url,
+          title: this.current.label,
+          durationMs: this.current.durationMs,
+          channel: '',
+        },
         false,
       );
       this.applyLive(true);

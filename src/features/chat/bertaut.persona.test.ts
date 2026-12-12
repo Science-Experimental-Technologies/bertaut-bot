@@ -87,7 +87,13 @@ test('agent prompt memuat identitas fiktif lengkap', () => {
   }
 });
 
-const TONE_MARKERS = ['kruger is right', 'dunning-kruger', 'dingin', 'caper', 'nyambung sama konteks'];
+const TONE_MARKERS = [
+  'kruger is right',
+  'dunning-kruger',
+  'dingin',
+  'caper',
+  'nyambung sama konteks',
+];
 
 test('system prompt memuat bio dan sifat dingin anti caper', () => {
   const prompt = BERTAUT_SYSTEM_PROMPT.toLowerCase();

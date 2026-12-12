@@ -232,10 +232,7 @@ export class SpotifyDaemon {
     this.timer.unref();
   }
 
-  private pipeLines(
-    stream: NodeJS.ReadableStream | null,
-    onLine: (line: string) => void,
-  ): void {
+  private pipeLines(stream: NodeJS.ReadableStream | null, onLine: (line: string) => void): void {
     if (!stream) {
       return;
     }

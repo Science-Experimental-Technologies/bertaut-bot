@@ -212,8 +212,7 @@ const envSchema = z
     spotifyClientSecret: c.SPOTIFY_CLIENT_SECRET,
     spotifyBitrate: c.SPOTIFY_BITRATE,
     spotifyPipePath: c.SPOTIFY_PIPE_PATH || path.join(c.DATA_DIR, 'spotify.pcm'),
-    spotifyConfigDir:
-      c.SPOTIFY_CONFIG_DIR || path.join(os.homedir(), '.config', 'go-librespot'),
+    spotifyConfigDir: c.SPOTIFY_CONFIG_DIR || path.join(os.homedir(), '.config', 'go-librespot'),
 
     keepaliveUnit: c.INSTABOX_KEEPALIVE_UNIT,
     logLevel: c.LOG_LEVEL,

@@ -26,7 +26,10 @@ function view(overrides: Partial<PlaybackView> = {}): PlaybackView {
 
 describe('renderKey panel player', () => {
   it('berubah tiap detik selama lagu jalan', () => {
-    assert.notEqual(renderKey(view({ positionMs: 61_000 })), renderKey(view({ positionMs: 62_000 })));
+    assert.notEqual(
+      renderKey(view({ positionMs: 61_000 })),
+      renderKey(view({ positionMs: 62_000 })),
+    );
   });
 
   it('diam saat pause supaya tidak spam edit', () => {
