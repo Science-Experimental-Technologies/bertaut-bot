@@ -188,3 +188,70 @@ test('snapshot menghitung elapsed dari joinedAt', async () => {
     cleanup();
   }
 });
+
+test('koneksi yang dihancurkan adapter tidak di-destroy dua kali', async () => {
+  const { service, connector, cleanup } = setup();
+
+  try {
+    await service.join(CHANNEL_ID);
+    const first = connector.connections[0];
+    assert.ok(first);
+
+    first.emit('destroyed');
+
+    assert.equal(first.destroyed, 0);
+    assert.equal(service.snapshot().phase, 'reconnecting');
+
+    await service.tick();
+
+    assert.equal(connector.calls.length, 2);
+    assert.equal(service.snapshot().phase, 'connected');
+    assert.equal(service.snapshot().lastError, null);
+  } finally {
+    cleanup();
+  }
+});
+
+test('tick pulih walau destroy koneksi lama melempar', async () => {
+  const { service, connector, errors, cleanup } = setup();
+
+  try {
+    await service.join(CHANNEL_ID);
+    const first = connector.connections[0];
+    assert.ok(first);
+
+    first.destroy = () => {
+      throw new Error('Cannot destroy VoiceConnection - it has already been destroyed');
+    };
+    first.emit('disconnected');
+
+    await service.tick();
+
+    // The throwing teardown is swallowed, so the very next tick reconnects
+    // instead of wedging on a dead handle.
+    assert.equal(errors.length, 0);
+    assert.equal(connector.calls.length, 2);
+    assert.equal(service.snapshot().phase, 'connected');
+  } finally {
+    cleanup();
+  }
+});
+
+test('leave tidak melempar saat destroy koneksi gagal', async () => {
+  const { service, store, connector, cleanup } = setup();
+
+  try {
+    await service.join(CHANNEL_ID);
+    const first = connector.connections[0];
+    assert.ok(first);
+    first.destroy = () => {
+      throw new Error('Cannot destroy VoiceConnection - it has already been destroyed');
+    };
+
+    assert.doesNotThrow(() => service.leave());
+    assert.equal(store.read(), null);
+    assert.equal(service.snapshot().phase, 'idle');
+  } finally {
+    cleanup();
+  }
+});

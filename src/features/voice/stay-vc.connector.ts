@@ -15,6 +15,12 @@ class DiscordVoiceConnection implements StayVcConnection {
   }
 
   destroy(): void {
+    // @discordjs/voice throws on a second destroy; the adapter can destroy
+    // the connection on its own when the socket dies, so treat it as a no-op.
+    if (this.connection.state.status === 'destroyed') {
+      return;
+    }
+
     this.connection.destroy();
   }
 

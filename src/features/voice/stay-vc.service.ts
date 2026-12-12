@@ -121,10 +121,12 @@ export class StayVcService {
       return;
     }
 
-    this.destroyConnection();
     this.phase = 'connecting';
 
     try {
+      // Inside the try: a connector that throws while tearing down the old
+      // connection must land in the same backoff path as a failed join.
+      this.destroyConnection();
       const connection = await this.options.connector.connect(this.options.guildId, this.channelId);
       this.connection = connection;
       this.unsubscribe = connection.onStateChange((status) => this.handleStatus(status));
@@ -148,7 +150,20 @@ export class StayVcService {
       return;
     }
 
-    if (status === 'disconnected' || status === 'destroyed') {
+    if (status === 'destroyed') {
+      // Terminal: @discordjs/voice has already torn the socket down, so the
+      // handle must be dropped without a second destroy().
+      this.releaseHandle();
+
+      if (this.channelId) {
+        this.phase = 'reconnecting';
+        this.scheduleReconnect();
+      }
+
+      return;
+    }
+
+    if (status === 'disconnected') {
       if (this.channelId) {
         this.phase = 'reconnecting';
         this.scheduleReconnect();
@@ -210,11 +225,28 @@ export class StayVcService {
     }
   }
 
-  private destroyConnection(): void {
+  private releaseHandle(): void {
     this.unsubscribe?.();
     this.unsubscribe = null;
-    this.connection?.destroy();
     this.connection = null;
+  }
+
+  private destroyConnection(): void {
+    const connection = this.connection;
+
+    this.releaseHandle();
+
+    if (!connection) {
+      return;
+    }
+
+    try {
+      connection.destroy();
+    } catch (error) {
+      // The handle is already gone, so the retry starts from a clean slot even
+      // when the socket died underneath us.
+      this.options.logger.warn(`stay-vc: gagal menutup koneksi lama: ${String(error)}`);
+    }
   }
 
   private now(): number {
